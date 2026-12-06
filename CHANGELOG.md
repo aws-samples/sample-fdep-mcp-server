@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `fde_render` and `fde_patch_intention` no longer replace `state.intake` wholesale when syncing the intention into `state/current.yaml`. Keys written by skills (`/aidlc-sync`'s `primaryUser`, `dataCeiling`, `discoveryComplete`, `discoverySource`, `parkedFields`, `appLevel`, ...) were dropped on every re-render, which violated the merge-only rule (#5) in `aidlc-fde-bridge.md` and silently reset `discoveryComplete`. Only intention-owned keys are now overwritten; a replace patch removes exactly the keys it dropped.
+- Re-rendering an unchanged intention no longer appends a spurious `intention-synced` decision when `intake.updatedAt` holds the same instant in a different timestamp format (e.g. `2026-12-06 04:57:35+00:00` vs `2026-12-06T04:57:35Z`).
+
 ## [0.5.1] - 2026-08-10
 
 ### Fixed
