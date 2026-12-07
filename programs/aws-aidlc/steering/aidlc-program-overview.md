@@ -39,6 +39,7 @@ When the `aws-aidlc` program is active in an engagement:
 | Start Inception | `/aidlc-inception` | Discovery surface. Captures verbatim business and product requirements. |
 | Advance Construction | `/aidlc-construction` | After Inception is signed off. Produces design and code. |
 | Complete Operations | `/aidlc-operations` | After Construction is signed off. Routes FDE operations programs into AI-DLC's Operations phase. |
+| Reconcile external reviews | `/aidlc-external-review` | Optional sub-stage 7 of Operations, once something is deployed. Runs AWS Security Agent and AWS DevOps Agent and reconciles their findings against the production-readiness list. |
 | Sync to FDE intake | `/aidlc-sync` | After Inception. Mirrors AI-DLC requirements to FDE `state.intake.*` so AIM, RAI, and other FDE programs can read intake without parsing AI-DLC documents. |
 
 ## Conventions this program follows

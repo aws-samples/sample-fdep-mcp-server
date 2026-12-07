@@ -53,8 +53,9 @@ This is where AI-DLC's placeholder is completed by FDE. `complete-operations.md`
 | Maintenance and support workflows | `aidlc-docs/operations/maintenance.md` | `ai-operations` | `/ai-bom` | `artifacts/ai-bom/bom-{ts}.md` sections 5-6 |
 | Production readiness checklists | `aidlc-docs/operations/production-readiness.md` | `ai-native-app-builder` `app-level` graduation | (read-from-Inception) | Tagged criteria in `aidlc-docs/inception/requirements/` |
 | Resilience and failure-mode review | `aidlc-docs/operations/resilience.md` | `resilience` | `/resilience-review` | `artifacts/resilience-reviews/resilience-{ts}.md` |
+| External security and operations review (optional) | `aidlc-docs/operations/external-review.md` | `aws-aidlc` | `/aidlc-external-review` | `artifacts/aws-aidlc/external-review-{ts}.md` |
 
-The index `aidlc-docs/operations/operations-plan.md` links to all six.
+The index `aidlc-docs/operations/operations-plan.md` links to all six, plus the optional external review when it ran.
 
 ## Cross-cutting FDE programs that DO NOT route through AI-DLC
 
