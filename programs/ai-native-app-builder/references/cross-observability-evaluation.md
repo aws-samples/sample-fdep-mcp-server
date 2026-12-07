@@ -55,6 +55,17 @@ trace.set_tracer_provider(provider)
 - Error rate by error type
 - Session duration and turn count
 
+**Streaming runtimes hide failures from platform metrics.** On AgentCore Runtime with a streaming entrypoint, the invoke span and HTTP status are committed when the stream opens. A failure inside the stream (model `ValidationException`, tool error, guard halt) leaves `Errors`/`SystemErrors` at 0 and the span `OK`. On a live incident every one of 5 invoke spans was `OK` while one case had failed and never completed. Cover it explicitly:
+
+| Signal | Why | How |
+|---|---|---|
+| Span status | Dashboards, Transaction Search and DevOps Agent key on span status | `trace.get_current_span().set_status(Status(StatusCode.ERROR, ...))` in the entrypoint's failure path |
+| Log-based metric | The only reliable signal is your own structured log line | Metric filter on the runtime log group matching `{ $.msg = "specialist failed" }` (or your equivalent), publish a custom metric, alarm on `>= 1` |
+| Terminal event | The caller must be able to tell "failed" from "ended" | Last streamed event carries `type: error`; callers treat a stream without a final result as failure |
+| Retention | Runtime log groups are created with no retention | Set 30–90 days (or the engagement's policy) and a data protection policy if PII can appear |
+
+Verify it the same way the incident was found: run one deliberately failing case and confirm the alarm goes to `ALARM` while the runtime `Errors` metric stays at 0.
+
 ### 2. Agent Evaluation & Quality
 
 **Coverage:** ✅ Both (Accel #42 + Agentic #87-92)
@@ -277,3 +288,5 @@ def check_golden_set_results() -> dict:
 - [ ] Implement token budget enforcement per session
 - [ ] Create custom SRE agent for AI-specific metrics (if Production appLevel)
 - [ ] Define anomaly detection baselines after 2 weeks of production data
+- [ ] Prove in-stream failures alarm: force one failing case, confirm span ERROR + log-metric alarm while runtime Errors stays 0
+- [ ] Set retention (and a data protection policy where PII can appear) on every runtime log group
