@@ -28,7 +28,7 @@ Close the loop that the other Operations sub-stages leave open. Deployment, obse
 
 Neither service knows which gaps the engagement already accepted. A PoC that deliberately runs without authentication will be reported as "no authentication". Without reconciliation the FDE either re-litigates every accepted gap or dismisses the whole report and misses the genuine defects inside it. This skill does the reconciliation and records it.
 
-Evidence from the engagement this skill was written against (KYC prototype, 29 Security Agent findings): the 5 High findings were all already rows in `production-readiness.md`; 1 High was a new logic defect the RAI review, 170 unit tests and the live evaluation had all missed; the DevOps Agent found the day's one production incident unprompted plus two defects nobody had listed. The reconciliation is the deliverable, not the raw report.
+Evidence from the engagement this skill was written against (KYC prototype, 29 Security Agent findings, 5 of them High): 4 of the 5 Highs were already rows in `production-readiness.md` (authentication, authorisation, role separation, encryption at rest); the fifth was a new logic defect that the RAI review, the unit tests and the live evaluation had all missed; the DevOps Agent found the day's one production incident unprompted plus two defects nobody had listed. The reconciliation is the deliverable, not the raw report.
 
 ## Pre-flight
 
