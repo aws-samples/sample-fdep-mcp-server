@@ -282,14 +282,14 @@ These two came out of a multi-agent KYC prototype on AgentCore Runtime with Stra
 
 ### Normalise images before a Bedrock Converse call
 
-`ConverseStream` validates image size after base64 decoding and rejects anything over 5 MB (observed: `ValidationException: image exceeds 5 MB maximum: 5703196 bytes > 5242880 bytes`). Some model families enforce lower limits and smaller long edges. A scanned identity document or a phone photo is routinely 5–8 MB, so an agent that forwards uploads unchanged fails on ordinary input, and the failure is deterministic: retrying the same bytes fails the same way.
+`ConverseStream` checks the image's base64-encoded size and rejects anything over 5 MB (5,242,880 bytes), so the largest raw file that passes is about 3.9 MB (3,932,160 bytes). Observed: a 4,277,396-byte PNG became 5,703,196 bytes once encoded (`ValidationException: image exceeds 5 MB maximum: 5703196 bytes > 5242880 bytes`). Some model families enforce lower limits and smaller long edges. A scanned identity document or a phone photo can easily exceed this, so an agent that forwards uploads unchanged fails on ordinary input, and the failure is deterministic: retrying the same bytes fails the same way.
 
 ```python
 # agents/.../normalize.py — shrink until it fits, log what you sent, fail with a named error
 from io import BytesIO
 from PIL import Image
 
-MAX_BYTES = 3_500_000      # headroom under the 5 MB validation limit
+MAX_BYTES = 3_500_000      # raw bytes; about 4.7 MB once base64-encoded, under the 5 MB limit
 MAX_EDGE = 2048            # long edge; smaller is fine for OCR-style extraction
 
 class ImageTooLarge(ValueError): ...
@@ -349,5 +349,5 @@ Also set a retention period on the runtime log group (`/aws/bedrock-agentcore/ru
 4. **Missing guardrails** — Always deploy with content filtering enabled
 5. **No evaluation** — Test with adversarial inputs before production
 6. **Monolithic agent** — Split into specialized agents if handling >5 distinct tasks
-7. **Forwarding uploads to the model unchanged** — Converse rejects images over 5 MB; downscale and re-encode first, and do not retry a ValidationException
+7. **Forwarding uploads to the model unchanged** — Converse rejects images whose base64 encoding is over 5 MB (a raw file over about 3.9 MB); downscale and re-encode first, and do not retry a ValidationException
 8. **Trusting HTTP 200 on a streaming runtime** — a failure after the stream opens leaves Errors=0 and an OK span; mark the span and alarm on the log line
