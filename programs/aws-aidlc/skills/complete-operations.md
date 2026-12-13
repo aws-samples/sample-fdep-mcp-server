@@ -34,7 +34,7 @@ This is **not** a duplication of work. The substance lives in the FDE artifacts;
    - `Production` — full set + chaos cadence, SLOs, on-call rotation, regulator-readiness drill
    Read `state.appLevel` and use the matching subset.
 
-## Procedure — orchestration of six sub-stages
+## Procedure — orchestration of six sub-stages, plus one optional external review
 
 For each AI-DLC Operations sub-stage, the skill:
 1. Invokes the corresponding FDE skill (or tells the FDE to invoke it if user-driven).
@@ -96,6 +96,17 @@ For each AI-DLC Operations sub-stage, the skill:
 | AI-DLC document | `aidlc-docs/operations/resilience.md` linking to `artifacts/resilience-reviews/resilience-{ts}.md` |
 | `appLevel` scaling | PoC: failure-mode posture only. MVP: + chaos experiments scheduled. Production: + chaos cadence and SLO-tied alarms. |
 
+### Sub-stage 7 (optional, recommended once something is deployed) — External security and operations review
+
+| Field | Value |
+|---|---|
+| FDE owner | `aws-aidlc` (this program) |
+| FDE skill to invoke | `/aidlc-external-review` |
+| AI-DLC document | `aidlc-docs/operations/external-review.md` linking to `artifacts/aws-aidlc/external-review-{ts}.md` |
+| What it adds | Sub-stages 1–6 are authored by the people who built the system. This one runs AWS Security Agent over the source archive and AWS DevOps Agent over the deployed stack, then reconciles every finding against `production-readiness.md`: accepted gap, new defect, mitigated, false positive, or out of scope. New Critical/High defects block completion unless explicitly deferred with an owner. |
+| `appLevel` scaling | PoC: run once, reconcile, record. MVP: run, fix new defects, re-run; the delta is the remediation evidence. Production: part of the release gate. |
+| When to skip | Nothing deployed and no source to scan, or `dataCeiling` forbids uploading the source to the engagement account. Record the skip as a deferral decision. |
+
 ## Index file — `aidlc-docs/operations/operations-plan.md`
 
 After each sub-stage completes, append (or update) the index file at `aidlc-docs/operations/operations-plan.md`. The structure:
@@ -118,6 +129,7 @@ After each sub-stage completes, append (or update) the index file at `aidlc-docs
 | Maintenance | maintenance.md | ai-operations | ... | ... |
 | Production Readiness | production-readiness.md | ai-native-app-builder | ... | ... |
 | Resilience | resilience.md | resilience | ... | ... |
+| External review (optional) | external-review.md | aws-aidlc (Security Agent + DevOps Agent) | ... | ... |
 
 ## Audit trail
 
@@ -154,6 +166,7 @@ After all six sub-stages complete:
 ## Done when
 
 - All six AI-DLC Operations sub-stages have entries in `aidlc-docs/operations/operations-plan.md` with status `complete` (per the engagement's `appLevel` scope — PoC engagements may have certain sub-stages explicitly marked `deferred-to-MVP` rather than complete).
+- Sub-stage 7 (external review) is either `complete` or recorded as `deferred` with a reason; if it ran, no `new-defect` at Critical or High severity is left without an owner or an explicit deferral decision.
 - The corresponding FDE artifacts exist for each completed sub-stage.
 - `state/history.jsonl` has an `aidlc-operations-complete` decision entry.
 - `currentStage` advanced to `ai-native`.

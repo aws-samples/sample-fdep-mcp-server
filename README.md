@@ -33,6 +33,7 @@ All code is generated from **version-specific, tested reference patterns** — n
 /rai-review                    →  validates safety, produces guardrail configuration
 /map-blast-radius              →  documents failure modes and recovery
 /aidlc-operations              →  deploys with monitoring, incident response, production readiness
+/aidlc-external-review         →  runs AWS Security Agent + DevOps Agent, reconciles findings with the readiness list
 ```
 
 **Industry lenses** (financial-services, healthcare, life-sciences, games, manufacturing, public-sector) automatically overlay regulatory and domain-specific guidance onto active programs when the customer's industry matches.
