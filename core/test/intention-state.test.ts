@@ -10,7 +10,7 @@ import {
   handleRender,
   type HandlerContext,
 } from "../src/mcp/handlers.js";
-import { loadState, readHistory, verifyStateIntegrity } from "../src/state/index.js";
+import { loadState, readHistory, updateState, verifyStateIntegrity } from "../src/state/index.js";
 
 const workspaceRoot = resolve(__dirname, "..", "..");
 
@@ -108,6 +108,102 @@ describe("intention patches and engagement state", () => {
     await render(intentionId);
 
     expect(readHistory(dir)).toHaveLength(1);
+  });
+
+  // Skills such as aws-aidlc/sync-to-fde-intake write their own keys under
+  // intake.* (primaryUser, dataCeiling, discoveryComplete, ...). The bridge
+  // steering declares current.yaml merge-only, so a re-render must keep them.
+  const skillIntake = {
+    primaryUser: "Compliance analyst who works KYC cases.",
+    dataCeiling: "Synthetic data only.",
+    parkedFields: [],
+    discoveryComplete: true,
+    discoverySource: "aidlc",
+    appLevel: "PoC",
+  };
+
+  const writeSkillIntake = () =>
+    updateState(
+      dir,
+      { intake: { ...loadState(dir).intake, ...skillIntake } },
+      { actor: "fde", kind: "discovery-complete", detail: {} },
+    );
+
+  it("keeps skill-written intake fields when re-rendering an unchanged intention", async () => {
+    const { intentionId } = await handleLoadIntention(ctx, { ...baseIntention });
+    await render(intentionId);
+    writeSkillIntake();
+
+    await render(intentionId);
+
+    const after = loadState(dir);
+    expect(after.intake).toMatchObject(skillIntake);
+    expect(after.intake.customer).toBe("acme-bank");
+    // Nothing about the intention changed, so no intention-synced row.
+    expect(readHistory(dir).map((d) => d.kind)).toEqual(["engagement-created", "discovery-complete"]);
+    expect(verifyStateIntegrity(dir).ok).toBe(true);
+  });
+
+  it("treats an equivalent updatedAt written in another timestamp format as unchanged", async () => {
+    const { intentionId } = await handleLoadIntention(ctx, { ...baseIntention });
+    await render(intentionId);
+    // A skill (or a human) rewrote the timestamp in YAML 1.1 style.
+    updateState(
+      dir,
+      { intake: { ...loadState(dir).intake, updatedAt: "2026-01-01 00:00:00+00:00" } },
+      { actor: "fde", kind: "hand-edit", detail: {} },
+    );
+
+    await render(intentionId);
+
+    expect(readHistory(dir).map((d) => d.kind)).toEqual(["engagement-created", "hand-edit"]);
+  });
+
+  it("keeps skill-written intake fields when syncing a changed intention", async () => {
+    const { intentionId } = await handleLoadIntention(ctx, { ...baseIntention });
+    await render(intentionId);
+    writeSkillIntake();
+
+    const ctx2 = buildHandlerContext(workspaceRoot);
+    ctx = ctx2;
+    const { intentionId: id2 } = await handleLoadIntention(ctx2, { ...baseIntention, regulated: true });
+    await render(id2);
+
+    const state = loadState(dir);
+    expect(state.intake.regulated).toBe(true);
+    expect(state.intake).toMatchObject(skillIntake);
+    const last = readHistory(dir).at(-1)!;
+    expect(last.kind).toBe("intention-synced");
+    expect(last.detail.changedFields).toEqual(["regulated"]);
+  });
+
+  it("keeps skill-written intake fields when patching the intention", async () => {
+    const { intentionId } = await handleLoadIntention(ctx, { ...baseIntention });
+    await render(intentionId);
+    writeSkillIntake();
+
+    await handlePatchIntention(ctx, { intentionId, patch: { regulated: true }, reason: "KYC" });
+
+    const state = loadState(dir);
+    expect(state.intake.regulated).toBe(true);
+    expect(state.intake).toMatchObject(skillIntake);
+  });
+
+  it("drops intention-owned fields removed by a replace patch but keeps skill fields", async () => {
+    const { intentionId } = await handleLoadIntention(ctx, { ...baseIntention, notes: "first draft" });
+    await render(intentionId);
+    writeSkillIntake();
+
+    await handlePatchIntention(ctx, {
+      intentionId,
+      patch: { ...baseIntention, regulated: true },
+      mode: "replace",
+    });
+
+    const state = loadState(dir);
+    expect(state.intake.notes).toBeUndefined();
+    expect(state.intake.regulated).toBe(true);
+    expect(state.intake).toMatchObject(skillIntake);
   });
 
   it("records into a resumed engagement without re-rendering", async () => {

@@ -367,7 +367,12 @@ export async function handlePatchIntention(
       JSON.stringify({ intentionId: input.intentionId, intention: next }, null, 2),
       "utf-8",
     );
-    syncIntentionToState(dir, next, "intention-patched", { ...record }, true);
+    syncIntentionToState(dir, next, "intention-patched", { ...record }, {
+      always: true,
+      remove: Object.keys(base as unknown as Record<string, unknown>).filter(
+        (k) => !(k in (next as unknown as Record<string, unknown>)),
+      ),
+    });
     return { intention: next, recordedIn: dir };
   }
 
@@ -388,8 +393,22 @@ function changedFields(a: unknown, b: unknown): string[] {
   return [...keys].filter((k) => stableJson(ra[k]) !== stableJson(rb[k])).sort();
 }
 
+const ISO_LIKE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
+
+/**
+ * Canonical JSON used only for change detection. Timestamps are compared by
+ * instant, because current.yaml may carry `2026-12-06 04:57:35+00:00` (a
+ * hand-written or YAML-1.1 form) for the same moment the intention stores as
+ * `2026-12-06T04:57:35Z`; without this every fresh session re-renders with a
+ * spurious `intention-synced` row whose only change is `updatedAt`.
+ */
 function stableJson(value: unknown): string {
   const sort = (v: unknown): unknown => {
+    if (v instanceof Date) return v.toISOString();
+    if (typeof v === "string" && ISO_LIKE.test(v)) {
+      const t = Date.parse(v);
+      if (!Number.isNaN(t)) return new Date(t).toISOString();
+    }
     if (v === null || typeof v !== "object") return v;
     if (Array.isArray(v)) return v.map(sort);
     const o = v as Record<string, unknown>;
@@ -402,21 +421,42 @@ function stableJson(value: unknown): string {
  * Merge the intention into state/current.yaml (intake, intent, aimTier) and
  * append a decision to state/history.jsonl. Without `always`, nothing is
  * written when the intake already matches the intention.
+ *
+ * `state/current.yaml` is merge-only. Skills write their own keys under
+ * `intake.*` (aws-aidlc/sync-to-fde-intake writes primaryUser, dataCeiling,
+ * discoveryComplete, ...), so the intention only overwrites the keys it
+ * carries and only those keys count as changes. Keys the intention dropped
+ * are removed only when the caller names them in `remove` (replace patches);
+ * a render has no previous intention to compare with, so it deletes nothing.
  */
 function syncIntentionToState(
   engagementDir: string,
   intention: Intention,
   kind: "intention-patched" | "intention-synced",
   detail: Record<string, unknown>,
-  always = false,
+  options: { always?: boolean; remove?: string[] } = {},
 ): void {
   const current = loadState(engagementDir);
-  const fields = changedFields(current.intake, intention);
-  if (fields.length === 0 && !always) return;
+  const currentIntake = (current.intake ?? {}) as Record<string, unknown>;
+  const next = intention as unknown as Record<string, unknown>;
+  const remove = (options.remove ?? []).filter((k) => !(k in next) && k in currentIntake);
+
+  const fields = [
+    ...Object.keys(next).filter((k) => stableJson(currentIntake[k]) !== stableJson(next[k])),
+    ...remove,
+  ].sort();
+  if (fields.length === 0 && !options.always) return;
+
+  const merged: Record<string, unknown> = { ...currentIntake };
+  for (const k of remove) delete merged[k];
+  for (const [k, v] of Object.entries(next)) {
+    if (v !== undefined) merged[k] = v;
+  }
+
   updateState(
     engagementDir,
     {
-      intake: intention as unknown as Record<string, unknown>,
+      intake: merged,
       intent: [...intention.goals],
       aimTier: intention.aim?.overall as (1 | 2 | 3 | 4 | 5 | undefined),
     },
