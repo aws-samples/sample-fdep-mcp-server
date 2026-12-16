@@ -23,6 +23,7 @@ Get AWS Labs' [aidlc-workflows](https://github.com/awslabs/aidlc-workflows) inst
    - `.clinerules/` present → Cline
    - `.claude/` present → Claude Code
    - `.github/copilot-instructions.md` parent path present → GitHub Copilot
+   - `.nomoto/AGENTS.md` present → NoMoTo
    - None of the above + `AGENTS.md` writable → OpenAI Codex
    - Multiple → ask the FDE which one to install for; default to Kiro if both `.kiro/` and `.claude/` exist
 2. Detect prior install per `aidlc-fde-bridge.md` "Detection" section. If installed already, skip to the receipt step and record an idempotent re-install.
@@ -37,7 +38,9 @@ Get AWS Labs' [aidlc-workflows](https://github.com/awslabs/aidlc-workflows) inst
    fde_install_assets(programId="aws-aidlc", engagementDir="<workspace-root>", target="<platform>")
    ```
 
-   Where `<platform>` is one of: `kiro`, `claude`, `cursor`, `copilot`, `codex`, `cline`, `continue`, `aider`, `windsurf`, `zed`, `chatgpt-custom-gpt`, `gemini-code-assist`
+   Where `<platform>` is one of: `kiro`, `claude`, `cursor`, `copilot`, `codex`, `cline`, `continue`, `aider`, `windsurf`, `zed`, `chatgpt-custom-gpt`, `gemini-code-assist`, `nomoto`
+
+   For NoMoTo, have the coding agent read `.aidlc-rules/core-workflow.md` when starting AI-DLC work.
 
    This installs:
    - Core workflow rule

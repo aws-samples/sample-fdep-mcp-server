@@ -41,6 +41,7 @@ export type PlatformTarget =
   | "zed"
   | "chatgpt-custom-gpt"
   | "gemini-code-assist"
+  | "nomoto"
   // MCP-native adapter (no file output).
   | "mcp";
 

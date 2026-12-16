@@ -170,6 +170,7 @@
         "zed",
         "chatgpt-custom-gpt",
         "gemini-code-assist",
+        "nomoto",
         "mcp"
       ]
     }

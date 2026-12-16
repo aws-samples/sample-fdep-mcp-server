@@ -65,6 +65,7 @@ const VALID_PLATFORMS: readonly PlatformTargetId[] = [
   "zed",
   "chatgpt-custom-gpt",
   "gemini-code-assist",
+  "nomoto",
   "mcp",
 ];
 

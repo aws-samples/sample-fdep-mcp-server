@@ -74,6 +74,12 @@
       "module": "../../../adapters/gemini-code-assist/adapter.js"
     },
     {
+      "id": "nomoto",
+      "style": "file",
+      "targetDir": ".nomoto",
+      "module": "../../../adapters/nomoto/adapter.js"
+    },
+    {
       "id": "mcp",
       "style": "mcp",
       "module": "../../../adapters/mcp/adapter.js"
