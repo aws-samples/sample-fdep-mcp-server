@@ -83,8 +83,9 @@ Adapters render program content into platform-native formats. The same programs 
 | Cursor | `.cursor/rules/*.mdc` |
 | Copilot | `.github/copilot-instructions.md` |
 | Codex | `AGENTS.md` |
+| [NoMoTo](../adapters/nomoto/README.md) | `.nomoto/AGENTS.md`, `.nomoto/skills/`, `.nomoto/references/` |
 
-All 13 platforms are supported simultaneously — render to multiple targets in a single call.
+All 14 platforms are supported simultaneously — render to multiple targets in a single call.
 
 ---
 

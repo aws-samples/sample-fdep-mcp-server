@@ -56,6 +56,7 @@ export type PlatformTargetId =
   | "zed"
   | "chatgpt-custom-gpt"
   | "gemini-code-assist"
+  | "nomoto"
   | "mcp";
 
 /** AIM score subtree. All perspectives optional. */

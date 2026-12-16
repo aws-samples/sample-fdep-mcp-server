@@ -16,7 +16,7 @@
  *
  * 14 targets:
  *   - File-based: kiro, claude, copilot, codex, cursor, cline, continue,
- *     aider, windsurf, zed, chatgpt-custom-gpt, gemini-code-assist
+ *     aider, windsurf, zed, chatgpt-custom-gpt, gemini-code-assist, nomoto
  *   - MCP-native (no file output): mcp
  */
 
@@ -36,6 +36,7 @@ import { windsurfAdapter } from "../../../adapters/windsurf/adapter.js";
 import { zedAdapter } from "../../../adapters/zed/adapter.js";
 import { chatgptCustomGptAdapter } from "../../../adapters/chatgpt-custom-gpt/adapter.js";
 import { geminiCodeAssistAdapter } from "../../../adapters/gemini-code-assist/adapter.js";
+import { nomotoAdapter } from "../../../adapters/nomoto/adapter.js";
 import { mcpAdapter } from "../../../adapters/mcp/adapter.js";
 
 /* ------------------------------------------------------------------ */
@@ -73,6 +74,7 @@ const ADAPTER_BY_MODULE: Readonly<Record<string, PlatformAdapter>> = {
   "../../../adapters/zed/adapter.js": zedAdapter,
   "../../../adapters/chatgpt-custom-gpt/adapter.js": chatgptCustomGptAdapter,
   "../../../adapters/gemini-code-assist/adapter.js": geminiCodeAssistAdapter,
+  "../../../adapters/nomoto/adapter.js": nomotoAdapter,
   "../../../adapters/mcp/adapter.js": mcpAdapter,
 };
 

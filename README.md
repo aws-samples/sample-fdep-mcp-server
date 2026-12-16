@@ -216,9 +216,9 @@ Typical workflow: `fde_init_workspace` → `fde_load_intention` → `fde_resolve
 | [`manufacturing-lens`](lenses/manufacturing-lens/) | Manufacturing | [AWS WA Modern Industrial Data Lens](https://docs.aws.amazon.com/wellarchitected/latest/modern-industrial-data-technology-lens/modern-industrial-data-technology-lens.html) |
 | [`public-sector-lens`](lenses/public-sector-lens/) | Government / Public sector | [AWS Digital Sovereignty Lens](https://aws.amazon.com/blogs/architecture/announcing-the-aws-digital-sovereignty-well-architected-lens/) |
 
-**13 platform adapters** — render to whichever platform the FDE uses. Specify one or more targets in `fde_render`:
+**14 platform adapters** — render to whichever platform the FDE uses. Specify one or more targets in `fde_render`:
 
-`kiro`, `claude`, `copilot`, `cursor`, `codex`, `cline`, `continue`, `aider`, `windsurf`, `zed`, `chatgpt-custom-gpt`, `gemini-code-assist`, `mcp`
+`kiro`, `claude`, `copilot`, `cursor`, `codex`, `cline`, `continue`, `aider`, `windsurf`, `zed`, `chatgpt-custom-gpt`, `gemini-code-assist`, `nomoto`, `mcp`
 
 Adapters bootstrap from a declarative [`adapters/manifest.json`](adapters/manifest.json) — adding a platform is a data change plus one adapter module.
 
@@ -231,7 +231,7 @@ fde-kit/
 ├── bin/fdep-mcp.mjs        # MCP server entry point (stdio transport)
 ├── core/                   # Loader, resolver, renderer, state, MCP handlers, security
 ├── schemas/                # JSON Schemas for intention, lens, program, skill, steering
-├── adapters/               # 13 platform-native renderers + manifest.json + _shared/
+├── adapters/               # 14 platform adapters + manifest.json + _shared/
 ├── programs/               # 9 enablement programs
 ├── lenses/                 # 6 industry overlays
 ├── pipelines/              # Pipeline stage definitions
