@@ -77,7 +77,7 @@ Activate AI-DLC's Inception phase for this engagement. The substantive work — 
 
 - **Does not duplicate AI-DLC's questions.** All elicitation is owned by AI-DLC's Requirements Analysis rule.
 - **Does not write into `aidlc-docs/`.** AI-DLC owns that tree; this skill only reads from it and writes into `artifacts/aws-aidlc/`.
-- **Does not advance the FDE pipeline stage automatically.** Stage advance happens when FDE's planner re-evaluates exit criteria and finds them satisfied. Run `ace plan` after Inception to see the updated activation graph.
+- **Does not advance the FDE pipeline stage automatically.** Stage advance happens when FDE's planner re-evaluates exit criteria and finds them satisfied. Call `fde_resolve` (then `fde_render`) after Inception to see the updated activation graph.
 
 ## Anti-patterns this skill rejects
 

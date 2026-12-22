@@ -75,9 +75,10 @@ Validate and load a customer intention. Returns an `intentionId` handle for subs
 |-----------|------|-------------|
 | `industry` | string | `financial-services`, `healthcare`, `retail`, `manufacturing`, `entertainment`, `public-sector`, `other` |
 | `regulated` | boolean | Drives responsible-ai and ai-operations activation |
-| `aim` | object | AIM maturity scores: `{ business, governance, security, overall }` (1-5 each) |
+| `aim` | object | AIM maturity scores, each 1-5: `{ business, people, governance, platform, security, operations, overall }` |
 | `cloud` | object | `{ primary: "aws"\|"azure"\|"gcp", multicloud: boolean }` |
-| `team` | object | `{ primaryAgenticPlatforms: ["kiro", "claude", ...] }` |
+| `team` | object | `{ primaryAgenticPlatforms: [...] }` from `kiro`, `claude`, `copilot`, `cursor`, `codex`, `cline`, `mcp` |
+| `workload` | object | `{ appType, appLevel, primaryDescription }`. `appLevel` is `PoC`, `MVP` or `Production`. These three fields go under `workload`, not at the top level |
 | `production` | object | `{ aiSystems: number, developerCount: number }` |
 | `notes` | string | Free-text engagement notes |
 
@@ -109,7 +110,11 @@ Validate and load a customer intention. Returns an `intentionId` handle for subs
 }
 ```
 
-**Returns:** `{ intentionId: "<uuid>" }`
+**Returns:** `{ intentionId: "<uuid>", diagnostics: [], warnings?: string[] }`
+
+`warnings` appears when the input was corrected instead of rejected:
+- `appLevel`, `appType` or `primaryDescription` sent at the top level is moved under `workload`.
+- A platform removed in 0.6.0 (for example `windsurf`) in `team.primaryAgenticPlatforms` is dropped.
 
 ---
 
@@ -147,7 +152,7 @@ Render the resolved program graph into platform-native artifacts in a workspace 
 |-----------|------|-------------|
 | `intentionId` | string | Handle from `fde_load_intention` |
 | `engagementDir` | string | Absolute path to the workspace root |
-| `targets` | string[] | Platform targets to render for |
+| `targets` | string[] | One or more of `kiro`, `claude`, `copilot`, `cursor`, `codex`, `cline`, `mcp`. See the [adapters table](USER-GUIDE.md#adapters) for where each writes |
 
 
 **What gets written:**
@@ -159,6 +164,11 @@ Render the resolved program graph into platform-native artifacts in a workspace 
 - `state/history.jsonl` — append-only decision log
 - `README.md` — engagement overview
 - `.fde-manifest.json` — reference index for agents
+
+**Returns:** `{ report: { written, skipped, conflicts }, graph }`. A conflict has a `targetPath` and a `reason`:
+- `hash-mismatch` — the file was edited by hand since the last render, so it was left alone.
+- `non-managed-exists` — a file the kit did not create is in the way; the new version is written to a `.fde-conflict/` folder next to it.
+- `unsafe-path` — the target is a symlink, or resolves outside the engagement folder (see [Security notes](#security-notes)); nothing was written.
 
 **Example:**
 ```json
@@ -184,7 +194,9 @@ Modify a loaded intention without reloading. Useful for adding AIM scores after 
 |-----------|------|-------------|
 | `intentionId` | string | Handle from `fde_load_intention` |
 | `patch` | object | Fields to merge or replace |
-| `mode` | string | `"merge"` (default) or `"replace"` |
+| `mode` | string | `"merge"` (default) or `"replace"`. Merge deep-merges `aim`, `cloud`, `production`, `team` and `workload` and adds to `goals` |
+| `reason` | string | Optional. Why the intention changed; recorded in `state/history.jsonl` |
+| `engagementDir` | string | Optional. Engagement folder to record the change in, when it was not rendered or resumed in this session |
 
 **Example:**
 ```json
@@ -192,10 +204,16 @@ Modify a loaded intention without reloading. Useful for adding AIM scores after 
   "name": "fde_patch_intention",
   "arguments": {
     "intentionId": "abc-123-def",
-    "patch": { "aim": { "business": 3, "governance": 2, "security": 4, "overall": 3 } }
+    "patch": {
+      "aim": { "business": 3, "people": 2, "governance": 2, "platform": 3, "security": 4, "operations": 2, "overall": 2 },
+      "workload": { "appLevel": "MVP" }
+    },
+    "reason": "AIM workshop 2026-12-22"
   }
 }
 ```
+
+**Returns:** `{ intention, recordedIn, warnings? }`. `recordedIn` is the engagement folder the change was written to (`state/intention.json`, `state/current.yaml`, and an `intention-patched` line in `state/history.jsonl`), or `null` if the engagement has not been rendered or resumed yet; the change is then recorded on the next `fde_render`. `warnings` works as for `fde_load_intention`.
 
 ---
 
@@ -263,7 +281,7 @@ Resume a previously rendered engagement. Reads state files from disk and rehydra
 |-----------|------|-------------|
 | `engagementDir` | string | Absolute path to the workspace with existing `state/` directory |
 
-**Returns:** `{ intentionId, intention, resolution, currentStage, activePrograms }`
+**Returns:** `{ intentionId, intention, resolution, aidlcState, currentStage, activePrograms, engagementDir }`. Files that are symlinks, or resolve outside the engagement folder, are treated as missing.
 
 ---
 
@@ -281,7 +299,7 @@ Bootstrap the FDE orchestration layer into a new workspace. Copies the fde-orche
 - `.kiro/steering/fde-orchestration-*.md` — orchestration guidance
 - `.kiro/skills/fde-orchestration-*/SKILL.md` — engagement skills
 
-Run this first on any new project before starting an engagement.
+Run this first on any new project before starting an engagement. These files always go under `.kiro/`, whichever render target you use later.
 
 ---
 
@@ -295,7 +313,7 @@ Bulk-install bundled program assets (e.g. AI-DLC rules) directly into a workspac
 |-----------|------|-------------|
 | `programId` | string | Program whose assets to install (e.g. `"aws-aidlc"`) |
 | `engagementDir` | string | Absolute path to the workspace |
-| `target` | string | Platform target (determines file placement) |
+| `target` | string | One of `kiro`, `claude`, `copilot`, `cursor`, `codex`, `cline`, `mcp`; determines file placement (below) |
 
 **Example:**
 ```json
@@ -309,9 +327,19 @@ Bulk-install bundled program assets (e.g. AI-DLC rules) directly into a workspac
 }
 ```
 
-**What gets written (for Kiro target):**
-- `.kiro/steering/aws-aidlc-rules/core-workflow.md` — AI-DLC workflow rules
-- `.kiro/aws-aidlc-rule-details/` — detailed rule documentation
+**What gets written:**
+
+| Target | Workflow rules | Rule details |
+|--------|----------------|--------------|
+| `kiro` | `.kiro/steering/aws-aidlc-rules/` | `.kiro/aws-aidlc-rule-details/` |
+| `cursor` | `.cursor/rules/ai-dlc-workflow.mdc` | `.aidlc-rule-details/` |
+| `cline` | `.clinerules/core-workflow.md` | `.aidlc-rule-details/` |
+| `claude` | `CLAUDE.md` | `.aidlc-rule-details/` |
+| `copilot` | `.github/copilot-instructions.md` | `.aidlc-rule-details/` |
+| `codex` | `AGENTS.md` | `.aidlc-rule-details/` |
+| `mcp` | `.aidlc-rules/` | `.aidlc-rule-details/` |
+
+The tool stops with a `PathValidationError` before writing if any of these paths is a symlink or resolves outside the engagement folder.
 
 ---
 
@@ -329,14 +357,16 @@ All tools return structured errors:
 
 Common error types:
 - `IntentionValidationError` — schema validation failed (includes `diagnostics` array)
-- `PathValidationError` — engagement directory is invalid (traversal, system dir, etc.)
+- `PathValidationError` — the engagement folder is invalid (relative path, traversal, system folder), or a path inside it is a symlink or resolves outside it
+- `Error` "Platform target '<id>' was removed in 0.6.0" — `fde_render` was asked for a retired target; the message lists the supported targets
 - `SessionLimitError` — too many intentions loaded (max 50 per session)
 
 ---
 
 ## Security Notes
 
-- `engagementDir` is validated against path traversal, symlink attacks, and system directories
+- `engagementDir` must be an absolute path. Traversal sequences, the filesystem root and system folders (`/etc`, `/usr`, `/tmp`, `/root`, `C:\Windows`, ...) are refused
+- Every file the kit reads or writes inside the engagement folder is checked first: a path that is itself a symlink, or whose real location (after following symlinks in its parent folders) is outside the engagement folder, is refused. Symlinks that stay inside the folder still work. This protects against symlinks committed in a cloned or shared repo
 - Intention payloads are capped at 64KB; MCP request payloads at 512KB
 - Maximum 50 intentions per session to prevent memory exhaustion
 - All tool invocations are audit-logged to stderr (JSON format)

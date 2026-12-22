@@ -1,6 +1,6 @@
 /**
  * MCP server entry point — wires tool declarations to handlers and
- * exposes an `ace mcp serve` runtime.
+ * runs over stdio (started by `bin/fdep-mcp.mjs`).
  *
  * Uses the low-level Server class from @modelcontextprotocol/sdk with
  * raw JSON Schema tool definitions. The McpServer high-level API requires
@@ -55,17 +55,16 @@ export async function startMcpServer(
   opts: StartMcpServerOptions,
 ): Promise<void> {
   if (opts.strict && hasDirtyCatalog(opts.workspaceRoot)) {
-    // eslint-disable-next-line no-console
     console.error(
-      "[ace mcp serve] refusing to start in --strict mode: catalog has uncommitted changes",
+      "[fdep-mcp] refusing to start in --strict mode: catalog has uncommitted changes",
     );
-    throw new Error("ace mcp serve: dirty working tree in --strict mode");
+    throw new Error("fdep-mcp: dirty working tree in --strict mode");
   }
 
   const ctx = buildHandlerContext(opts.workspaceRoot);
 
   const server = new Server(
-    { name: "fde-mcp", version: "0.5.0" },
+    { name: "fde-mcp", version: "0.6.0" },
     { capabilities: { tools: {} } },
   );
 

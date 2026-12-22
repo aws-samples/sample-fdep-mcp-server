@@ -82,7 +82,6 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
 }
 
 function printHelp(): void {
-  // eslint-disable-next-line no-console
   console.log(
     [
       "Usage: portability-scan-cli [--programs <dir>]... [--lenses <dir>]... [<dir>...]",
@@ -100,7 +99,6 @@ function main(): void {
   try {
     args = parseArgs(process.argv.slice(2));
   } catch (err) {
-    // eslint-disable-next-line no-console
     console.error(`✗ ${(err as Error).message}`);
     process.exit(2);
   }
@@ -111,7 +109,6 @@ function main(): void {
     const absRoot = resolve(root);
     const findings = scanForPortabilityViolations(absRoot);
     for (const f of findings) {
-      // eslint-disable-next-line no-console
       console.log(`${f.filePath}:${f.line}: [${f.term}] ${f.rule}`);
     }
     total += findings.length;
@@ -121,7 +118,6 @@ function main(): void {
     const absRoot = resolve(root);
     const diagnostics = scanLensesForPortability(absRoot);
     for (const d of diagnostics) {
-      // eslint-disable-next-line no-console
       console.log(`${d.path}: [${d.pattern}] ${d.message}`);
     }
     total += diagnostics.length;
@@ -133,13 +129,11 @@ function main(): void {
   ].join(", ");
 
   if (total > 0) {
-    // eslint-disable-next-line no-console
     console.error(
       `\n✗ ${total} portability violation(s) found. Use generic placeholders instead of customer-specific names.`,
     );
     process.exit(1);
   } else {
-    // eslint-disable-next-line no-console
     console.log(`✓ No portability violations found in: ${scanned}`);
     process.exit(0);
   }

@@ -1,5 +1,7 @@
 # Kiro adapter
 
-Renders FDE portable artifacts into the Kiro `.kiro/` subtree.
+Target `kiro`. Writes into `.kiro/`:
 
-Implementation lands in task 7 of the spec.
+- `.kiro/steering/<program>-<id>.md`: steering, with Kiro `inclusion` frontmatter
+- `.kiro/skills/<program>-<id>/SKILL.md`: skills, with their reference files alongside
+- `.kiro/specs/`: the engagement spec

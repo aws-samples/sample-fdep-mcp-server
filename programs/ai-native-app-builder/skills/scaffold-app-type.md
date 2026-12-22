@@ -17,7 +17,7 @@ inputs:
   - name: appLevel
     type: string
     required: false
-    prompt: "Workload level (PoC | MVP | Production)? Default reads from state.appLevel; PoC if unset."
+    prompt: "Workload level (PoC | MVP | Production)? Default reads intake.workload.appLevel from state/current.yaml; PoC if unset."
 outputs:
   - name: scaffold
     path: artifacts/ai-native-app-builder/scaffold-{timestamp}.md
@@ -257,7 +257,7 @@ Generate a complete project scaffold for the specified app type, including CDK i
 
 1. **Determine the app type** from the input. Validate it matches one of the supported types above.
 
-2. **Determine the appLevel** from the input or `state/current.yaml`. Default to PoC if unset. The `app-level` steering file (auto-loaded under `.kiro/specs/**`) defines what each level adds. The same scaffold structure shown above is the **Production** scaffold — use the per-level table below to scope down for PoC and MVP.
+2. **Determine the appLevel** from the input or `intake.workload.appLevel` in `state/current.yaml`. Default to PoC if unset. The `app-level` steering file (auto-loaded under `.kiro/specs/**`) defines what each level adds. The same scaffold structure shown above is the **Production** scaffold — use the per-level table below to scope down for PoC and MVP.
 
    | What the scaffold includes | PoC | MVP | Production |
    |---|---|---|---|

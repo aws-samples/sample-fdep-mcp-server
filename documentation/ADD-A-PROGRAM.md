@@ -1,6 +1,6 @@
 # Adding a new program to the FDE Toolkit
 
-This is a 5-minute guide for someone who wants to add a new enablement program to the toolkit's catalog. It's the concrete version of the claim "programs are data, not code" — you'll add a directory, fill in four files, and the toolkit picks it up on the next `ace init`. No core changes. No new tests required. No new CLI flags.
+This is a 5-minute guide for someone who wants to add a new enablement program to the toolkit's catalog. It's the concrete version of the claim "programs are data, not code" — you'll add a directory, fill in four files, and the MCP server picks it up the next time it starts (reconnect it in your MCP client). No core changes. No new tests required. No new CLI flags.
 
 ---
 

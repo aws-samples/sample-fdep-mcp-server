@@ -58,14 +58,14 @@ Activate AI-DLC's Construction phase. AI-DLC's rules drive the per-unit loop (Fu
    ```
 9. Write the construction-kickoff receipt at `artifacts/aws-aidlc/construction-kickoff-{timestamp}.md` linking to the AI-DLC construction artifacts.
 10. **Re-resolve and re-render (MANDATORY).** After advancing to `transform` stage:
-    - Call `fde_patch_intention` to update the intention with any new information gathered during Construction (e.g., appLevel confirmed, workload type confirmed).
+    - Call `fde_patch_intention` to update the intention with any new information gathered during Construction (e.g., appLevel or app type confirmed, sent as `{ "workload": { "appLevel": "MVP", "appType": "rag-assistant" } }`; these fields go under `workload`, never at the top level).
     - Call `fde_resolve` to re-evaluate program activation. Programs gated to `transform` stage (e.g., `resilience`, `ai-operations`, `agentpath`) may now activate.
     - Call `fde_render` to write newly-activated program steering and skills into `.kiro/steering/` and `.kiro/skills/`.
     - Report to the FDE which programs were added.
 
 
 10. **Re-resolve and re-render (MANDATORY).** After advancing to `transform` stage:
-    - Call `fde_patch_intention` to update the intention with any new information gathered during Construction (e.g., appLevel confirmed, workload type confirmed).
+    - Call `fde_patch_intention` to update the intention with any new information gathered during Construction (e.g., appLevel or app type confirmed, sent as `{ "workload": { "appLevel": "MVP", "appType": "rag-assistant" } }`; these fields go under `workload`, never at the top level).
     - Call `fde_resolve` to re-evaluate program activation. Programs gated to `transform` stage (e.g., `resilience`, `ai-operations`, `agentpath`) may now activate based on updated intake fields.
     - Call `fde_render` with the engagement directory to write newly-activated program steering and skills into `.kiro/steering/` and `.kiro/skills/`.
     - Report to the FDE which programs were added.

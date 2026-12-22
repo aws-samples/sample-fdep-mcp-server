@@ -30,7 +30,6 @@ function main(): void {
     if (a === "--intention") {
       const next = args[++i];
       if (next === undefined) {
-        // eslint-disable-next-line no-console
         console.error("✗ --intention requires a path argument");
         process.exit(2);
       }
@@ -55,18 +54,15 @@ function runTreeMode(paths: string[]): void {
   const findings = scanForSecrets(scanPaths);
 
   for (const f of findings) {
-    // eslint-disable-next-line no-console
     console.log(`${f.filePath}:${f.line}: [${f.rule}] ${f.snippet}`);
   }
 
   if (findings.length > 0) {
-    // eslint-disable-next-line no-console
     console.error(
       `\n✗ ${findings.length} potential secret(s) found in scanned paths.`,
     );
     process.exit(1);
   }
-  // eslint-disable-next-line no-console
   console.log(`✓ No secrets detected in: ${scanPaths.join(", ")}`);
   process.exit(0);
 }
@@ -77,7 +73,6 @@ function runIntentionMode(paths: string[]): void {
     const result = scanIntentionFile(p);
     for (const f of result.findings) {
       const linePart = f.line !== undefined ? `${f.line}` : "?";
-      // eslint-disable-next-line no-console
       console.log(
         `${p}:${linePart}:${f.field}: [${f.pattern}] ${f.snippet}`,
       );
@@ -86,13 +81,11 @@ function runIntentionMode(paths: string[]): void {
   }
 
   if (total > 0) {
-    // eslint-disable-next-line no-console
     console.error(
       `\n✗ ${total} potential secret(s) found in intention file(s).`,
     );
     process.exit(1);
   }
-  // eslint-disable-next-line no-console
   console.log(`✓ No secrets detected in: ${paths.join(", ")}`);
   process.exit(0);
 }

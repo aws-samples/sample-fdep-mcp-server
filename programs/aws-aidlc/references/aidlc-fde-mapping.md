@@ -120,4 +120,4 @@ This file is the source of truth for the bridge. Changes happen for two reasons:
 1. **FDE adds a new program** (e.g., a new compliance review) ↔ add a row to either the cross-cutting table or the appropriate phase table, depending on whether it routes through AI-DLC.
 2. **AWS Labs ships AI-DLC Operations rules** ↔ re-evaluate the Operations routing. Likely outcome: FDE retains some sub-stages (resilience, AI BOM) and AI-DLC absorbs others (deployment, production-readiness checklist). The bridge is updated; existing engagements are not retroactively re-routed (sticky-surface principle).
 
-When this file changes, the `aws-aidlc` program version bumps. Engagements pick up new mappings on next `ace plan`.
+When this file changes, the `aws-aidlc` program version bumps. Engagements pick up new mappings on the next `fde_resolve` and `fde_render`.

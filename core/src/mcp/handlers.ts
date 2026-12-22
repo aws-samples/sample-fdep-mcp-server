@@ -19,7 +19,12 @@ import { loadAll, type LoadedProgram } from "../loader/index.js";
 import { loadLenses } from "../loader/lenses.js";
 import { loadSkillFile, loadSteeringFile } from "../loader/artifacts.js";
 import { validateIntention } from "../intention/loader.js";
-import { applyIntentionPatch, type IntentionPatch } from "../intention/patch.js";
+import {
+  applyIntentionPatch,
+  dropRetiredPlatforms,
+  liftWorkloadFields,
+  type IntentionPatch,
+} from "../intention/patch.js";
 import { resolve as resolveGraph } from "../resolver/index.js";
 import type { LoadedLens, ResolvedGraph } from "../resolver/types.js";
 import type { Intention } from "../intention/types.js";
@@ -30,10 +35,35 @@ import { loadPipelineDef } from "../planner/pipelineDef.js";
 import { selectAimMode } from "../aim/select.js";
 import type { AimAssessmentResult, AimMode, AimRecommendation } from "../aim/types.js";
 import { initState, updateState, loadState, type EngagementState } from "../state/index.js";
-import { validateEngagementDir, isPathContainedIn } from "../security/path-validation.js";
+import {
+  validateEngagementDir,
+  isPathContainedIn,
+  assertInsideEngagement,
+  PathValidationError,
+} from "../security/path-validation.js";
 import { checkIntentionLimit, checkIntentionPayloadSize } from "../security/session-limits.js";
 import { auditLog } from "../security/audit.js";
 
+/**
+ * Join `segments` onto an engagement folder and refuse the result if it is a
+ * symlink or its real location is outside the folder (see
+ * `assertInsideEngagement`). Use for every read/write/mkdir under it.
+ */
+function engagementPath(root: string, ...segments: string[]): string {
+  return assertInsideEngagement(join(root, ...segments), root);
+}
+/** Like `engagementPath`, but returns null instead of throwing (for optional reads). */
+function optionalEngagementPath(root: string, ...segments: string[]): string | null {
+  try {
+    return engagementPath(root, ...segments);
+  } catch (e) {
+    if (e instanceof PathValidationError) {
+      process.stderr.write(`[fde-kit] skipped unsafe path: ${e.message}\n`);
+      return null;
+    }
+    throw e;
+  }
+}
 /**
  * Shared per-session context threaded through every handler.
  */
@@ -120,7 +150,7 @@ export async function handleListLenses(ctx: HandlerContext) {
 export async function handleLoadIntention(
   ctx: HandlerContext,
   input: unknown,
-): Promise<{ intentionId: string; diagnostics: [] }> {
+): Promise<{ intentionId: string; diagnostics: []; warnings?: string[] }> {
   const startTime = Date.now();
   const schemasDir = join(ctx.workspaceRoot, "schemas");
 
@@ -146,6 +176,9 @@ export async function handleLoadIntention(
     const raw = input as Record<string, unknown>;
     if (raw.schemaVersion === 1 || raw.schemaVersion === "1.0") raw.schemaVersion = "1";
   }
+  // appLevel / appType / primaryDescription live under `workload`; accept
+  // them at the top level too and move them there.
+  const warnings = [...liftWorkloadFields(input), ...dropRetiredPlatforms(input)];
   const intention = validateIntention(input, schemasDir);
   const id = randomUUID();
   ctx.intentions.set(id, intention);
@@ -158,7 +191,7 @@ export async function handleLoadIntention(
     params: { customer: intention.customer, goals: intention.goals },
   });
 
-  return { intentionId: id, diagnostics: [] };
+  return { intentionId: id, diagnostics: [], ...(warnings.length > 0 ? { warnings } : {}) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -200,14 +233,14 @@ export async function handleRender(ctx: HandlerContext, input: RenderInput) {
   mkdirSync(absDir, { recursive: true });
 
   // Persist intention and resolution to disk for session resume (gap fix).
-  const stateDir = join(absDir, "state");
+  const stateDir = engagementPath(absDir, "state");
   mkdirSync(stateDir, { recursive: true });
   const intentionForState = JSON.stringify(
     { intentionId: input.intentionId, intention },
     null,
     2,
   );
-  writeFileSync(join(stateDir, "intention.json"), intentionForState, "utf-8");
+  writeFileSync(engagementPath(absDir, "state", "intention.json"), intentionForState, "utf-8");
 
   const graph = resolveGraph({
     intention,
@@ -251,12 +284,12 @@ export async function handleRender(ctx: HandlerContext, input: RenderInput) {
   });
 
   // Persist resolved graph for session resume.
-  writeFileSync(join(stateDir, "resolution.json"), JSON.stringify(graph, null, 2), "utf-8");
+  writeFileSync(engagementPath(absDir, "state", "resolution.json"), JSON.stringify(graph, null, 2), "utf-8");
 
   // Bootstrap state/current.yaml so downstream skills can read/write it.
   // If it already exists, sync the current intention into it and record the
   // change in history instead of clobbering mid-engagement state.
-  const currentYamlPath = join(stateDir, "current.yaml");
+  const currentYamlPath = engagementPath(absDir, "state", "current.yaml");
   const pending = ctx.pendingPatches.get(input.intentionId) ?? [];
   ctx.pendingPatches.delete(input.intentionId);
   ctx.engagementDirs.set(input.intentionId, absDir);
@@ -300,13 +333,13 @@ export async function handleRender(ctx: HandlerContext, input: RenderInput) {
   // Generate README.md for the engagement
   const activeProgs = graph.activePrograms.map((p: { id: string; score: number }) => p.id);
   const readmeContent = generateEngagementReadme(intention, activeProgs);
-  writeFileSync(join(absDir, "README.md"), readmeContent, "utf-8");
+  writeFileSync(engagementPath(absDir, "README.md"), readmeContent, "utf-8");
 
   // Generate .fde-manifest.json — local reference index for agents.
   // Lists all available references by category so the agent knows what to
   // read before generating code/design, without needing an MCP call.
   const manifest = generateFdeManifest(ctx.programs as LoadedProgram[], activeIds, input.targets);
-  writeFileSync(join(absDir, ".fde-manifest.json"), JSON.stringify(manifest, null, 2), "utf-8");
+  writeFileSync(engagementPath(absDir, ".fde-manifest.json"), JSON.stringify(manifest, null, 2), "utf-8");
 
   auditLog({
     ts: new Date().toISOString(),
@@ -342,12 +375,20 @@ export interface PatchIntentionInput {
 export async function handlePatchIntention(
   ctx: HandlerContext,
   input: PatchIntentionInput,
-): Promise<{ intention: Intention; recordedIn: string | null }> {
+): Promise<{ intention: Intention; recordedIn: string | null; warnings?: string[] }> {
   const base = ctx.intentions.get(input.intentionId);
   if (!base) throw new Error(`Unknown intentionId '${input.intentionId}'`);
   const schemasDir = join(ctx.workspaceRoot, "schemas");
   const mode = input.mode ?? "merge";
-  const next = applyIntentionPatch(base, input.patch, mode, schemasDir);
+  // An intention resumed from an older engagement may still list a retired
+  // platform; clean the base too so re-validation passes.
+  const baseCopy = structuredClone(base) as unknown;
+  const warnings = [
+    ...dropRetiredPlatforms(baseCopy),
+    ...liftWorkloadFields(input.patch),
+    ...dropRetiredPlatforms(input.patch),
+  ];
+  const next = applyIntentionPatch(baseCopy as Intention, input.patch, mode, schemasDir);
   ctx.intentions.set(input.intentionId, next);
 
   const record: IntentionPatchRecord = {
@@ -360,10 +401,10 @@ export async function handlePatchIntention(
   const dir = input.engagementDir
     ? validateEngagementDir(input.engagementDir)
     : ctx.engagementDirs.get(input.intentionId);
-  if (dir && existsSync(join(dir, "state", "current.yaml"))) {
+  if (dir && existsSync(engagementPath(dir, "state", "current.yaml"))) {
     ctx.engagementDirs.set(input.intentionId, dir);
     writeFileSync(
-      join(dir, "state", "intention.json"),
+      engagementPath(dir, "state", "intention.json"),
       JSON.stringify({ intentionId: input.intentionId, intention: next }, null, 2),
       "utf-8",
     );
@@ -373,14 +414,14 @@ export async function handlePatchIntention(
         (k) => !(k in (next as unknown as Record<string, unknown>)),
       ),
     });
-    return { intention: next, recordedIn: dir };
+    return { intention: next, recordedIn: dir, ...(warnings.length > 0 ? { warnings } : {}) };
   }
 
   // No engagement on disk yet: keep the record so the next render logs it.
   const queue = ctx.pendingPatches.get(input.intentionId) ?? [];
   queue.push(record);
   ctx.pendingPatches.set(input.intentionId, queue);
-  return { intention: next, recordedIn: null };
+  return { intention: next, recordedIn: null, ...(warnings.length > 0 ? { warnings } : {}) };
 }
 
 /**
@@ -831,11 +872,12 @@ export async function handleGetEngagementContext(
   // Try to load intention from state/intention.json
   let intentionId: string | null = null;
   let intention: Intention | null = null;
-  const intentionPath = join(absDir, "state", "intention.json");
-  if (existsSync(intentionPath)) {
+  const intentionPath = optionalEngagementPath(absDir, "state", "intention.json");
+  if (intentionPath && existsSync(intentionPath)) {
     try {
       const raw = JSON.parse(readFileSync(intentionPath, "utf-8"));
       if (raw.intention) {
+        dropRetiredPlatforms(raw.intention);
         intention = raw.intention as Intention;
         // Rehydrate into session so subsequent calls work
         const id = raw.intentionId ?? randomUUID();
@@ -850,8 +892,8 @@ export async function handleGetEngagementContext(
 
   // Try to load resolution from state/resolution.json
   let resolution: ResolvedGraph | null = null;
-  const resolutionPath = join(absDir, "state", "resolution.json");
-  if (existsSync(resolutionPath)) {
+  const resolutionPath = optionalEngagementPath(absDir, "state", "resolution.json");
+  if (resolutionPath && existsSync(resolutionPath)) {
     try {
       resolution = JSON.parse(readFileSync(resolutionPath, "utf-8")) as ResolvedGraph;
     } catch {
@@ -861,8 +903,8 @@ export async function handleGetEngagementContext(
 
   // Try to load aidlc-state if it exists
   let aidlcState: Record<string, unknown> | null = null;
-  const aidlcStatePath = join(absDir, "aidlc-docs", "aidlc-state.md");
-  if (existsSync(aidlcStatePath)) {
+  const aidlcStatePath = optionalEngagementPath(absDir, "aidlc-docs", "aidlc-state.md");
+  if (aidlcStatePath && existsSync(aidlcStatePath)) {
     try {
       aidlcState = { content: readFileSync(aidlcStatePath, "utf-8") };
     } catch {
@@ -872,13 +914,13 @@ export async function handleGetEngagementContext(
 
   // Try to load current stage from state/current.yaml or engagement spec
   let currentStage: string | null = null;
-  const specDir = join(absDir, ".kiro", "specs");
-  if (existsSync(specDir)) {
+  const specDir = optionalEngagementPath(absDir, ".kiro", "specs");
+  if (specDir && existsSync(specDir)) {
     try {
       const specFolders = readdirSync(specDir);
       for (const folder of specFolders) {
-        const engFile = join(specDir, folder, "engagement.md");
-        if (existsSync(engFile)) {
+        const engFile = optionalEngagementPath(absDir, ".kiro", "specs", folder, "engagement.md");
+        if (engFile && existsSync(engFile)) {
           const content = readFileSync(engFile, "utf-8");
           const stageMatch = content.match(/currentStage:\s*(\S+)/);
           if (stageMatch) currentStage = stageMatch[1];
@@ -955,12 +997,15 @@ New steering and skills may appear in \`.kiro/\` as the engagement progresses.`
 
 Run \`/build-app\` to begin the application build process.`;
 
+  // Kept in a plain string: the braces are literal README text, not a
+  // template placeholder (avoids semgrep missing-template-string-indicator).
+  const resumeCall = 'fde_get_engagement_context({ engagementDir: "<this directory>" })';
   const restartGuide = `## Resuming After Restart
 
 If you restart your session, the engagement state is persisted. Call:
 
 \`\`\`
-fde_get_engagement_context({ engagementDir: "<this directory>" })
+${resumeCall}
 \`\`\`
 
 This reloads the intention, active programs, and current stage into the MCP session.`;
@@ -1142,8 +1187,8 @@ export async function handleInitWorkspace(
   const installed: string[] = [];
 
   // Create .kiro directories
-  const steeringDir = join(absDir, ".kiro", "steering");
-  const skillsDir = join(absDir, ".kiro", "skills");
+  const steeringDir = engagementPath(absDir, ".kiro", "steering");
+  const skillsDir = engagementPath(absDir, ".kiro", "skills");
   mkdirSync(steeringDir, { recursive: true });
   mkdirSync(skillsDir, { recursive: true });
 
@@ -1151,6 +1196,7 @@ export async function handleInitWorkspace(
   // Uses the same frontmatter-aware placement as writeManaged — the marker goes
   // after the closing --- of frontmatter so Kiro can still detect frontmatter on line 1.
   function writeManagedFile(destPath: string, body: string): void {
+    assertInsideEngagement(destPath, absDir);
     const hash = contentHash(body);
     const header = buildHeader(hash);
 
@@ -1209,7 +1255,8 @@ export async function handleInitWorkspace(
 
         writeManagedFile(destPath, content);
         installed.push(destPath);
-      } catch {
+      } catch (e) {
+        if (e instanceof PathValidationError) throw e;
         // skip if file can't be loaded
       }
     }
@@ -1220,7 +1267,8 @@ export async function handleInitWorkspace(
       try {
         const loaded = loadSkillFile(srcPath);
         const folderName = `fde-orchestration-${loaded.id}`;
-        const destDir = join(skillsDir, folderName);
+        const destDir = engagementPath(skillsDir, folderName);
+        assertInsideEngagement(destDir, absDir);
         mkdirSync(destDir, { recursive: true });
         const destPath = join(destDir, "SKILL.md");
 
@@ -1249,7 +1297,8 @@ export async function handleInitWorkspace(
 
         writeManagedFile(destPath, content);
         installed.push(destPath);
-      } catch {
+      } catch (e) {
+        if (e instanceof PathValidationError) throw e;
         // skip
       }
     }
@@ -1258,7 +1307,7 @@ export async function handleInitWorkspace(
   // Also copy the top-level fde-init steering if it exists in the kit's .kiro
   const kitSteering = join(ctx.workspaceRoot, ".kiro", "steering", "fde-init.md");
   if (existsSync(kitSteering)) {
-    const destPath = join(steeringDir, "fde-init.md");
+    const destPath = engagementPath(absDir, ".kiro", "steering", "fde-init.md");
     writeFileSync(destPath, readFileSync(kitSteering, "utf-8"), "utf-8");
     installed.push(destPath);
   }
@@ -1347,6 +1396,7 @@ function getAssetPlacement(target: string): AssetPlacement {
  */
 function copyDirRecursive(srcDir: string, destDir: string, engagementDir: string, installed: string[]): void {
   if (!existsSync(srcDir)) return;
+  assertInsideEngagement(destDir, engagementDir);
   mkdirSync(destDir, { recursive: true });
 
   const entries = readdirSync(srcDir, { withFileTypes: true });
@@ -1358,7 +1408,7 @@ function copyDirRecursive(srcDir: string, destDir: string, engagementDir: string
       copyDirRecursive(srcPath, destPath, engagementDir, installed);
     } else {
       const content = readFileSync(srcPath, "utf-8");
-      writeFileSync(destPath, content, "utf-8");
+      writeFileSync(assertInsideEngagement(destPath, engagementDir), content, "utf-8");
       // Store path relative to engagementDir
       const relative = destPath.slice(engagementDir.length + 1).replace(/\\/g, "/");
       installed.push(relative);
@@ -1400,7 +1450,7 @@ export async function handleInstallAssets(
     // Platforms that use a single entry-point file
     const coreWorkflow = join(rulesSource, "core-workflow.md");
     if (existsSync(coreWorkflow)) {
-      const destPath = join(absDir, placement.coreWorkflowOnly);
+      const destPath = engagementPath(absDir, placement.coreWorkflowOnly);
       mkdirSync(dirname(destPath), { recursive: true });
 
       let content = readFileSync(coreWorkflow, "utf-8");
@@ -1426,7 +1476,7 @@ export async function handleInstallAssets(
   // Copy VERSION file if present
   const versionFile = join(assetsRoot, "aidlc-rules", "VERSION");
   if (existsSync(versionFile)) {
-    const versionDest = join(absDir, placement.detailsDir, "VERSION");
+    const versionDest = engagementPath(absDir, placement.detailsDir, "VERSION");
     writeFileSync(versionDest, readFileSync(versionFile, "utf-8"), "utf-8");
     installed.push(`${placement.detailsDir}/VERSION`);
   }

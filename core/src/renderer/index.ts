@@ -35,12 +35,6 @@ export type PlatformTarget =
   | "cursor"
   // Post-pivot file-based adapters.
   | "cline"
-  | "continue"
-  | "aider"
-  | "windsurf"
-  | "zed"
-  | "chatgpt-custom-gpt"
-  | "gemini-code-assist"
   // MCP-native adapter (no file output).
   | "mcp";
 

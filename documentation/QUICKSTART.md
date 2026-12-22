@@ -18,7 +18,7 @@ Install `uvx` if you don't have it: see [uv installation guide](https://docs.ast
 
 ## Connect to your MCP client
 
-Add both the FDE kit and AWS MCP server to your client config (Kiro, Claude Desktop, Cursor, Cline, Continue, etc.):
+Add both the FDE kit and AWS MCP server to your client config (Kiro, Claude Desktop, Cursor, Cline, or any other MCP client):
 
 ```json
 {

@@ -21,12 +21,9 @@ import {
 } from "./types.js";
 
 // Same CJS-interop shape the program loader uses (see loader/index.ts).
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Ajv2020: any = (AjvMod as unknown as { default?: unknown }).default ?? AjvMod;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const addFormats: any = (addFormatsMod as unknown as { default?: unknown }).default ?? addFormatsMod;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _ajv: any = null;
 let _validate: ValidateFunction | null = null;
 

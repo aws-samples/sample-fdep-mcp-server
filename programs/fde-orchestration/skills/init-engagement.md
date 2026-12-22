@@ -119,12 +119,6 @@ Regulated customers (`regulated: true`) always activate `responsible-ai` regardl
 | `copilot` | GitHub Copilot | `.github/` |
 | `codex` | OpenAI Codex | root |
 | `cline` | Cline | `.clinerules/` |
-| `continue` | Continue | `.continue/` |
-| `aider` | Aider | `.aider/` |
-| `windsurf` | Windsurf | `.windsurf/` |
-| `zed` | Zed | `.zed/` |
-| `chatgpt-custom-gpt` | ChatGPT Custom GPT | `.chatgpt/` |
-| `gemini-code-assist` | Gemini Code Assist | `.gemini/` |
 | `mcp` | MCP Server (no files) | — |
 
 ## Example
@@ -165,4 +159,4 @@ Regulated customers (`regulated: true`) always activate `responsible-ai` regardl
 - Creating an engagement without goals — the resolver needs goals to activate programs
 - Skipping the AIM tier — it influences which assessment and roadmap skills are relevant
 - Calling render without resolve — resolve determines which programs are active
-- Using the CLI (`ace init`) instead of MCP tools — the MCP approach is the primary workflow
+- Writing engagement files by hand instead of calling the MCP tools — the kit has no CLI; `fde_init_workspace`, `fde_render` and `fde_patch_intention` are the workflow

@@ -12,6 +12,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { createHash } from "node:crypto";
 import { stringify, parse } from "yaml";
+import { assertInsideEngagement } from "../security/path-validation.js";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -53,11 +54,15 @@ export type StatePatch = Partial<
 /* ------------------------------------------------------------------ */
 
 function statePath(engagementDir: string): string {
-  return path.join(engagementDir, "state", "current.yaml");
+  return assertInsideEngagement(path.join(engagementDir, "state", "current.yaml"), engagementDir);
 }
 
 function historyPath(engagementDir: string): string {
-  return path.join(engagementDir, "state", "history.jsonl");
+  return assertInsideEngagement(path.join(engagementDir, "state", "history.jsonl"), engagementDir);
+}
+
+function stateDirPath(engagementDir: string): string {
+  return assertInsideEngagement(path.join(engagementDir, "state"), engagementDir);
 }
 
 /* ------------------------------------------------------------------ */
@@ -144,7 +149,7 @@ export function loadState(engagementDir: string): EngagementState {
  * Does NOT touch history.jsonl — use `updateState` for tracked changes.
  */
 export function writeState(engagementDir: string, state: EngagementState): void {
-  const stateDir = path.join(engagementDir, "state");
+  const stateDir = stateDirPath(engagementDir);
   fs.mkdirSync(stateDir, { recursive: true });
   fs.writeFileSync(statePath(engagementDir), stringify(state), "utf-8");
 }
@@ -225,7 +230,7 @@ export function readHistory(engagementDir: string): Decision[] {
  * `verifyStateIntegrity` passes immediately after initialization.
  */
 export function initState(engagementDir: string, state: EngagementState): void {
-  const stateDir = path.join(engagementDir, "state");
+  const stateDir = stateDirPath(engagementDir);
   fs.mkdirSync(stateDir, { recursive: true });
 
   // Stamp the most recent decision with the checksum of the initial state.

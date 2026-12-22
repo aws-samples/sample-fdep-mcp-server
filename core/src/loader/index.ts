@@ -16,9 +16,7 @@ import { scanForPortabilityViolations } from "../security/portability.js";
 
 // `ajv/dist/2020` and `ajv-formats` publish CJS default exports; under Node16/NodeNext
 // module resolution the interop default is the constructor/function we need.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Ajv2020: any = (AjvMod as unknown as { default?: unknown }).default ?? AjvMod;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const addFormats: any = (addFormatsMod as unknown as { default?: unknown }).default ?? addFormatsMod;
 
 /* ------------------------------------------------------------------ */
@@ -116,11 +114,9 @@ export interface LoadOptions {
 /*  Schema compilation (lazy singleton)                                */
 /* ------------------------------------------------------------------ */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _ajv: any = null;
 let _validateProgram: ValidateFunction | null = null;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function getAjv(): any {
   if (_ajv) return _ajv;
   _ajv = new Ajv2020({ allErrors: true, strict: false });
