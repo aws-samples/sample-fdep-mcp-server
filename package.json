@@ -1,6 +1,6 @@
 {
   "name": "fde-kit",
-  "version": "0.5.0",
+  "version": "0.5.2",
   "type": "module",
   "description": "Partner FDE Delivery Kit — loop-engineered MCP server for building AI-native apps on AWS",
   "bin": {

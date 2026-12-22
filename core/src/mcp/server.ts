@@ -55,7 +55,6 @@ export async function startMcpServer(
   opts: StartMcpServerOptions,
 ): Promise<void> {
   if (opts.strict && hasDirtyCatalog(opts.workspaceRoot)) {
-    // eslint-disable-next-line no-console
     console.error(
       "[fdep-mcp] refusing to start in --strict mode: catalog has uncommitted changes",
     );
@@ -65,7 +64,7 @@ export async function startMcpServer(
   const ctx = buildHandlerContext(opts.workspaceRoot);
 
   const server = new Server(
-    { name: "fde-mcp", version: "0.5.0" },
+    { name: "fde-mcp", version: "0.5.2" },
     { capabilities: { tools: {} } },
   );
 

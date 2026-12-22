@@ -18,12 +18,9 @@ import { parse as parseExpression, ExpressionSyntaxError } from "../expression/i
 import { LoadError, type Diagnostic, type LoadedProgram } from "./index.js";
 import type { LoadedLens } from "../resolver/types.js";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Ajv2020: any = (AjvMod as unknown as { default?: unknown }).default ?? AjvMod;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const addFormats: any = (addFormatsMod as unknown as { default?: unknown }).default ?? addFormatsMod;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _ajv: any = null;
 let _validate: ValidateFunction | null = null;
 

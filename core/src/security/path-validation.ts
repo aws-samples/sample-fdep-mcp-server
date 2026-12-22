@@ -269,6 +269,15 @@ function isWithin(candidate: string, root: string): boolean {
  */
 export function assertInsideEngagement(target: string, engagementRoot: string): string {
   const absTarget = resolve(target);
+  // The engagement folder itself may be a symlink (validateEngagementDir
+  // vets that); everything below it may not be. Check this first so a
+  // symlink with a missing target is reported as a symlink.
+  const isRoot = absTarget === resolve(engagementRoot);
+  if (!isRoot && lexists(absTarget) && lstatSync(absTarget).isSymbolicLink()) {
+    throw new PathValidationError(
+      `Refusing to read or write through symlink '${absTarget}'`,
+    );
+  }
   let realRoot: string;
   let realTarget: string;
   try {
@@ -277,14 +286,6 @@ export function assertInsideEngagement(target: string, engagementRoot: string): 
   } catch {
     throw new PathValidationError(
       `Refusing to use '${absTarget}': a folder on its path is a broken symlink`,
-    );
-  }
-  // The engagement folder itself may be a symlink (validateEngagementDir
-  // vets that); everything below it may not be.
-  const isRoot = absTarget === resolve(engagementRoot);
-  if (!isRoot && lexists(absTarget) && lstatSync(absTarget).isSymbolicLink()) {
-    throw new PathValidationError(
-      `Refusing to read or write through symlink '${absTarget}'`,
     );
   }
   if (!isWithin(realTarget, realRoot)) {

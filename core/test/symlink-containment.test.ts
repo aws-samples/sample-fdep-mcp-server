@@ -75,13 +75,15 @@ describe.runIf(posix)("symlink containment", () => {
 
     it("rejects a dangling file symlink (writeFileSync would create its target)", () => {
       symlinkSync(join(outside, "created-by-kit.md"), join(eng, "README.md"));
-      expect(() => assertInsideEngagement(join(eng, "README.md"), eng)).toThrow(PathValidationError);
+      expect(() => assertInsideEngagement(join(eng, "README.md"), eng)).toThrow(
+        /through symlink/,
+      );
     });
 
     it("rejects a path under a dangling symlinked folder", () => {
       symlinkSync(join(outside, "missing"), join(eng, ".kiro"));
       expect(() => assertInsideEngagement(join(eng, ".kiro", "x.md"), eng)).toThrow(
-        PathValidationError,
+        /broken symlink/,
       );
     });
 

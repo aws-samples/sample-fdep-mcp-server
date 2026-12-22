@@ -7,12 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-22
+
 ### Removed
 
+- Unused `eslint-disable` comments; `npm run lint` now reports no warnings.
 - `scripts/sync-to-github.ps1`. Changes now reach the public repo through a branch and pull request, not a script that copies files and pushes to `main`.
 
 ### Fixed
 
+- A symlink with a missing target inside the engagement folder (for example `README.md -> elsewhere`) is now reported as "Refusing to read or write through symlink" instead of the misleading "a folder on its path is a broken symlink".
 - `appLevel` now has one location: `workload.appLevel` in the intention (`intake.workload.appLevel` in `state/current.yaml`). The skills and steering pointed at a non-existent `state.appLevel` and an old `ace state update --app-level` command, and the `fde_load_intention` tool schema did not list `workload`, so agents sent `appLevel` at the top level and got "unknown property 'appLevel'". The tool schemas now advertise `workload`, the docs name the one location, and `fde_load_intention` / `fde_patch_intention` move a top-level `appLevel`, `appType` or `primaryDescription` under `workload` and return a warning instead of failing.
 - A merge patch of `workload` (e.g. `{ "workload": { "appLevel": "MVP" } }`) no longer drops the other `workload` fields; `workload` is deep-merged like `aim`, `cloud`, `production` and `team`.
 
