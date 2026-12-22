@@ -276,6 +276,57 @@ Agent workflows that survive failures and can resume:
 
 Reference: https://github.com/temporal-community/bedrock-agen...
 
+## Field-Tested Patterns (from engagements)
+
+These two came out of a multi-agent KYC prototype on AgentCore Runtime with Strands. Both failed in a live run and were found by AWS DevOps Agent afterwards; neither is covered by the samples above.
+
+### Normalise images before a Bedrock Converse call
+
+`ConverseStream` checks the image's base64-encoded size and rejects anything over 5 MB (5,242,880 bytes), so the largest raw file that passes is about 3.9 MB (3,932,160 bytes). Observed: a 4,277,396-byte PNG became 5,703,196 bytes once encoded (`ValidationException: image exceeds 5 MB maximum: 5703196 bytes > 5242880 bytes`). Some model families enforce lower limits and smaller long edges. A scanned identity document or a phone photo can easily exceed this, so an agent that forwards uploads unchanged fails on ordinary input, and the failure is deterministic: retrying the same bytes fails the same way.
+
+```python
+# agents/.../normalize.py — shrink until it fits, log what you sent, fail with a named error
+from io import BytesIO
+from PIL import Image
+
+MAX_BYTES = 3_500_000      # raw bytes; about 4.7 MB once base64-encoded, under the 5 MB limit
+MAX_EDGE = 2048            # long edge; smaller is fine for OCR-style extraction
+
+class ImageTooLarge(ValueError): ...
+
+def normalize_image(data: bytes, media_type: str) -> tuple[bytes, str, dict]:
+    if len(data) <= MAX_BYTES and media_type in ("image/jpeg", "image/png", "image/webp"):
+        return data, media_type, {"original_bytes": len(data), "sent_bytes": len(data), "resized": False}
+    img = Image.open(BytesIO(data)); img.thumbnail((MAX_EDGE, MAX_EDGE))
+    for quality in (90, 80, 70, 60):
+        out = BytesIO(); img.convert("RGB").save(out, "JPEG", quality=quality, optimize=True)
+        if out.tell() <= MAX_BYTES:
+            return out.getvalue(), "image/jpeg", {"original_bytes": len(data), "sent_bytes": out.tell(), "resized": True}
+    raise ImageTooLarge(f"could not reduce {len(data)} bytes under {MAX_BYTES}")
+```
+
+Rules: do it in the agent, not only in the UI upload cap (the agent is callable without the UI); log `original_bytes` and `sent_bytes` with the case/session id; treat `ImageTooLarge` as a terminal input error, never as something to retry; and make `ValidationException` non-retryable in your specialist retry loop while keeping retries for throttling and 5xx.
+
+### Make in-stream failures visible on AgentCore Runtime
+
+With `BedrockAgentCoreApp` and a streaming entrypoint, the HTTP 200 and the `AgentCore.Runtime.Invoke` span are committed when the stream starts. A specialist that fails *after* that point (model `ValidationException`, tool error, guard halt) is reported to the caller as an event inside a successful response. Observed on a real incident: the runtime `Errors`/`SystemErrors` metrics stayed at 0, every invoke span was `OK`, no alarm fired, and the only trace of the failure was a structured log line. An operator watching dashboards would not know the case failed.
+
+Do all three:
+
+1. **Terminal error event.** End the stream with an explicit `{"type": "error", "step": ..., "error": ...}` event the caller can detect, and have the caller treat its absence of a final result as failure.
+2. **Mark the span.** In the entrypoint's exception path and on guard halt, set the current span's status before returning:
+   ```python
+   from opentelemetry import trace
+   from opentelemetry.trace import Status, StatusCode
+   span = trace.get_current_span()
+   span.set_status(Status(StatusCode.ERROR, f"{step} failed: {reason}"))
+   span.record_exception(exc)   # when there is one
+   ```
+   The span then shows `ERROR` in `aws/spans` and Transaction Search, which is what DevOps Agent and dashboards key on.
+3. **Metric filter + alarm on the log line.** Log every specialist outcome as structured JSON with a stable key (`"msg": "specialist failed"`), add a CloudWatch Logs metric filter on the runtime log group for it, and alarm on `>= 1` per period. Manage the filter and alarm with the runtime's deployment so they are not forgotten on redeploy.
+
+Also set a retention period on the runtime log group (`/aws/bedrock-agentcore/runtimes/<id>-DEFAULT` is created with none) and, for workloads that touch personal data, a data protection policy.
+
 ## Build Checklist
 
 - [ ] Choose agent framework (Strands, Bedrock Agents, or multi-framework)
@@ -287,6 +338,8 @@ Reference: https://github.com/temporal-community/bedrock-agen...
 - [ ] Add human escalation path for edge cases
 - [ ] Test with diverse inputs and edge cases
 - [ ] Set up evaluation metrics
+- [ ] Normalise image inputs before Converse (size and long edge) and make ValidationException non-retryable
+- [ ] On streaming runtimes, emit a terminal error event, set the span status to ERROR, and alarm on the failure log line
 
 ## Common Mistakes
 
@@ -296,3 +349,5 @@ Reference: https://github.com/temporal-community/bedrock-agen...
 4. **Missing guardrails** — Always deploy with content filtering enabled
 5. **No evaluation** — Test with adversarial inputs before production
 6. **Monolithic agent** — Split into specialized agents if handling >5 distinct tasks
+7. **Forwarding uploads to the model unchanged** — Converse rejects images whose base64 encoding is over 5 MB (a raw file over about 3.9 MB); downscale and re-encode first, and do not retry a ValidationException
+8. **Trusting HTTP 200 on a streaming runtime** — a failure after the stream opens leaves Errors=0 and an OK span; mark the span and alarm on the log line
