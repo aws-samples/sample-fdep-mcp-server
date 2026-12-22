@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-22
+
+### Security
+
+- Update `vite` from 8.2.4 to 8.2.6 to fix GHSA-p4f5-76q4-ffq7 (a Vite development server reachable over the network could allow remote code execution; affects 8.2.0 to 8.2.4). `vite` is only a development dependency, used by `vitest` to run the tests; the MCP server does not use it and the kit never starts a Vite server. `npm audit` now reports no vulnerabilities.
+
 ## [0.6.0] - 2026-12-22
 
 ### Removed
