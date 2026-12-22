@@ -121,7 +121,7 @@ Phase 5: Production Readiness
 
 1. **Identify the app type** from the decision matrix. If the customer's use case doesn't map cleanly, pick the closest match and note deviations.
 
-2. **Identify the appLevel** (PoC / MVP / Production) from `state/current.yaml`. If unset, default to **PoC** for a new workload, **MVP** when graduating from a delivered PoC, **Production** when the workload has already shipped. The full level definitions, per-level decision matrix, tagged-criteria convention, and graduation criteria are in the auto-loaded `app-level` steering file. Read it before continuing.
+2. **Identify the appLevel** (PoC / MVP / Production) from `intake.workload.appLevel` in `state/current.yaml`. If unset, default to **PoC** for a new workload, **MVP** when graduating from a delivered PoC, **Production** when the workload has already shipped. The full level definitions, per-level decision matrix, tagged-criteria convention, and graduation criteria are in the auto-loaded `app-level` steering file. Read it before continuing.
 
 3. **Create the Kiro Spec**:
    - One requirement per active FDE layer

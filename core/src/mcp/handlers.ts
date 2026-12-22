@@ -19,7 +19,7 @@ import { loadAll, type LoadedProgram } from "../loader/index.js";
 import { loadLenses } from "../loader/lenses.js";
 import { loadSkillFile, loadSteeringFile } from "../loader/artifacts.js";
 import { validateIntention } from "../intention/loader.js";
-import { applyIntentionPatch, type IntentionPatch } from "../intention/patch.js";
+import { applyIntentionPatch, liftWorkloadFields, type IntentionPatch } from "../intention/patch.js";
 import { resolve as resolveGraph } from "../resolver/index.js";
 import type { LoadedLens, ResolvedGraph } from "../resolver/types.js";
 import type { Intention } from "../intention/types.js";
@@ -145,7 +145,7 @@ export async function handleListLenses(ctx: HandlerContext) {
 export async function handleLoadIntention(
   ctx: HandlerContext,
   input: unknown,
-): Promise<{ intentionId: string; diagnostics: [] }> {
+): Promise<{ intentionId: string; diagnostics: []; warnings?: string[] }> {
   const startTime = Date.now();
   const schemasDir = join(ctx.workspaceRoot, "schemas");
 
@@ -171,6 +171,9 @@ export async function handleLoadIntention(
     const raw = input as Record<string, unknown>;
     if (raw.schemaVersion === 1 || raw.schemaVersion === "1.0") raw.schemaVersion = "1";
   }
+  // appLevel / appType / primaryDescription live under `workload`; accept
+  // them at the top level too and move them there.
+  const warnings = liftWorkloadFields(input);
   const intention = validateIntention(input, schemasDir);
   const id = randomUUID();
   ctx.intentions.set(id, intention);
@@ -183,7 +186,7 @@ export async function handleLoadIntention(
     params: { customer: intention.customer, goals: intention.goals },
   });
 
-  return { intentionId: id, diagnostics: [] };
+  return { intentionId: id, diagnostics: [], ...(warnings.length > 0 ? { warnings } : {}) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -367,11 +370,12 @@ export interface PatchIntentionInput {
 export async function handlePatchIntention(
   ctx: HandlerContext,
   input: PatchIntentionInput,
-): Promise<{ intention: Intention; recordedIn: string | null }> {
+): Promise<{ intention: Intention; recordedIn: string | null; warnings?: string[] }> {
   const base = ctx.intentions.get(input.intentionId);
   if (!base) throw new Error(`Unknown intentionId '${input.intentionId}'`);
   const schemasDir = join(ctx.workspaceRoot, "schemas");
   const mode = input.mode ?? "merge";
+  const warnings = liftWorkloadFields(input.patch);
   const next = applyIntentionPatch(base, input.patch, mode, schemasDir);
   ctx.intentions.set(input.intentionId, next);
 
@@ -398,14 +402,14 @@ export async function handlePatchIntention(
         (k) => !(k in (next as unknown as Record<string, unknown>)),
       ),
     });
-    return { intention: next, recordedIn: dir };
+    return { intention: next, recordedIn: dir, ...(warnings.length > 0 ? { warnings } : {}) };
   }
 
   // No engagement on disk yet: keep the record so the next render logs it.
   const queue = ctx.pendingPatches.get(input.intentionId) ?? [];
   queue.push(record);
   ctx.pendingPatches.set(input.intentionId, queue);
-  return { intention: next, recordedIn: null };
+  return { intention: next, recordedIn: null, ...(warnings.length > 0 ? { warnings } : {}) };
 }
 
 /**

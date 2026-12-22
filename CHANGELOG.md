@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `appLevel` now has one location: `workload.appLevel` in the intention (`intake.workload.appLevel` in `state/current.yaml`). The skills and steering pointed at a non-existent `state.appLevel` and an old `ace state update --app-level` command, and the `fde_load_intention` tool schema did not list `workload`, so agents sent `appLevel` at the top level and got "unknown property 'appLevel'". The tool schemas now advertise `workload`, the docs name the one location, and `fde_load_intention` / `fde_patch_intention` move a top-level `appLevel`, `appType` or `primaryDescription` under `workload` and return a warning instead of failing.
+- A merge patch of `workload` (e.g. `{ "workload": { "appLevel": "MVP" } }`) no longer drops the other `workload` fields; `workload` is deep-merged like `aim`, `cloud`, `production` and `team`.
+
 ### Security
 
 - MCP tools no longer follow symlinks out of the engagement folder. Before, a symlink inside the folder (for example one committed in a cloned repo, such as `.kiro -> ../elsewhere`) let `fde_render`, `fde_init_workspace` and `fde_install_assets` write kit files outside it, and let `fde_get_engagement_context` read files outside it. Every read, write and folder creation under the engagement folder now goes through `assertInsideEngagement`, which refuses a path that is itself a symlink or whose real location is outside the folder. The renderer reports such files as `unsafe-path` conflicts and skips them; the other tools stop with an error before writing. Symlinks that stay inside the folder still work.

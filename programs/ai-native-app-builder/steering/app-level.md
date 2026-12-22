@@ -9,7 +9,8 @@ priority: 88
 # Workload Maturity — appLevel (PoC / MVP / Production)
 
 When working on an ai-native-app-builder spec or artifact, the **appLevel** field
-in `state/current.yaml` scopes the work. This is a **workload-maturity
+scopes the work. It has one location: `workload.appLevel` in the intention,
+which the render copies to `intake.workload.appLevel` in `state/current.yaml`. This is a **workload-maturity
 score** (one workload, one project) — distinct from `aimTier`, which is the
 **organisation-maturity score** that drives program activation.
 
@@ -20,9 +21,11 @@ score** (one workload, one project) — distinct from `aimTier`, which is the
 
 If `appLevel` is not set, default to **PoC** for a new workload, **MVP**
 when graduating from a delivered PoC, **Production** when the workload has
-already shipped. Update the field with `ace state update --app-level=...`
-when the workload graduates — this triggers replan + re-render so the spec
-and scaffold reflect the new scope.
+already shipped. When the workload graduates, call `fde_patch_intention`
+with `{ "workload": { "appLevel": "MVP" } }` (merge mode keeps the other
+`workload` fields), then `fde_resolve` and `fde_render` so the spec and
+scaffold reflect the new scope. Never put `appLevel` at the top level of the
+intention.
 
 ## The three levels
 

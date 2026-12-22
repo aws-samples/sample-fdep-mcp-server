@@ -32,7 +32,7 @@ This is **not** a duplication of work. The substance lives in the FDE artifacts;
    - `PoC` — operations is light: cost cap, kill-switch rehearsal, basic CloudWatch
    - `MVP` — full set: resilience review, AI BOM, named alarms, runbook
    - `Production` — full set + chaos cadence, SLOs, on-call rotation, regulator-readiness drill
-   Read `state.appLevel` and use the matching subset.
+   Read `intake.workload.appLevel` in `state/current.yaml` and use the matching subset (PoC if unset).
 
 ## Procedure — orchestration of six sub-stages
 
