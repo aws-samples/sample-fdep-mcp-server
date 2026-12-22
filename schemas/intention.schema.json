@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/aws-samples/sample-fdep-mcp-server/blob/main/schemas/intention.schema.json",
   "title": "Intention",
-  "description": "An intention file describing a customer's observable state — AI Maturity Model scores, industry, cloud posture, regulatory context, production AI inventory, team shape, and engagement goals. Serves as the sole input to resolution in the intention-driven delivery system. See design.md §Data Models — Model 1.",
+  "description": "An intention file describing a customer's observable state \u2014 AI Maturity Model scores, industry, cloud posture, regulatory context, production AI inventory, team shape, and engagement goals. Serves as the sole input to resolution in the intention-driven delivery system. See design.md \u00a7Data Models \u2014 Model 1.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -46,13 +46,27 @@
       "description": "AI Maturity Model scores per perspective, each on an integer tier 1..5.",
       "additionalProperties": false,
       "properties": {
-        "business":   { "$ref": "#/$defs/aimTier" },
-        "people":     { "$ref": "#/$defs/aimTier" },
-        "governance": { "$ref": "#/$defs/aimTier" },
-        "platform":   { "$ref": "#/$defs/aimTier" },
-        "security":   { "$ref": "#/$defs/aimTier" },
-        "operations": { "$ref": "#/$defs/aimTier" },
-        "overall":    { "$ref": "#/$defs/aimTier" }
+        "business": {
+          "$ref": "#/$defs/aimTier"
+        },
+        "people": {
+          "$ref": "#/$defs/aimTier"
+        },
+        "governance": {
+          "$ref": "#/$defs/aimTier"
+        },
+        "platform": {
+          "$ref": "#/$defs/aimTier"
+        },
+        "security": {
+          "$ref": "#/$defs/aimTier"
+        },
+        "operations": {
+          "$ref": "#/$defs/aimTier"
+        },
+        "overall": {
+          "$ref": "#/$defs/aimTier"
+        }
       }
     },
     "cloud": {
@@ -60,9 +74,26 @@
       "description": "Cloud posture and primary provider.",
       "additionalProperties": false,
       "properties": {
-        "primary":    { "type": "string", "enum": ["aws", "azure", "gcp", "other"] },
-        "multicloud": { "type": "boolean" },
-        "posture":    { "type": "string", "enum": ["all-in", "hybrid", "repatriating"] }
+        "primary": {
+          "type": "string",
+          "enum": [
+            "aws",
+            "azure",
+            "gcp",
+            "other"
+          ]
+        },
+        "multicloud": {
+          "type": "boolean"
+        },
+        "posture": {
+          "type": "string",
+          "enum": [
+            "all-in",
+            "hybrid",
+            "repatriating"
+          ]
+        }
       }
     },
     "goals": {
@@ -105,7 +136,11 @@
         "appLevel": {
           "type": "string",
           "description": "Workload maturity. PoC = 2-week answer to one technical question. MVP = pilot with real users on real data. Production = external/full-volume traffic.",
-          "enum": ["PoC", "MVP", "Production"]
+          "enum": [
+            "PoC",
+            "MVP",
+            "Production"
+          ]
         },
         "primaryDescription": {
           "type": "string",
@@ -119,8 +154,14 @@
       "description": "Production AI inventory and team sizing.",
       "additionalProperties": false,
       "properties": {
-        "aiSystems":      { "type": "integer", "minimum": 0 },
-        "developerCount": { "type": "integer", "minimum": 0 }
+        "aiSystems": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "developerCount": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "team": {
@@ -128,11 +169,16 @@
       "description": "Team shape and platform preferences.",
       "additionalProperties": false,
       "properties": {
-        "size": { "type": "integer", "minimum": 0 },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
         "primaryAgenticPlatforms": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/platformTarget" }
+          "items": {
+            "$ref": "#/$defs/platformTarget"
+          }
         }
       }
     },
@@ -164,12 +210,6 @@
         "cursor",
         "codex",
         "cline",
-        "continue",
-        "aider",
-        "windsurf",
-        "zed",
-        "chatgpt-custom-gpt",
-        "gemini-code-assist",
         "mcp"
       ]
     }

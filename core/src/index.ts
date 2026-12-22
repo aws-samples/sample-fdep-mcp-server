@@ -6,7 +6,7 @@
  * intentional stub so the package resolves during scaffolding.
  */
 
-export const FDE_KIT_VERSION = "0.5.2";
+export const FDE_KIT_VERSION = "0.6.0";
 
 // Intention model.
 export {

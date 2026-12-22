@@ -14,15 +14,19 @@
  * of this file. The manifest's `module` field is validated at load time
  * against the static import table so the two stay in lock-step.
  *
- * 14 targets:
- *   - File-based: kiro, claude, copilot, codex, cursor, cline, continue,
- *     aider, windsurf, zed, chatgpt-custom-gpt, gemini-code-assist
+ * 7 targets:
+ *   - File-based: kiro, claude, copilot, codex, cursor, cline
  *   - MCP-native (no file output): mcp
+ *
+ * Retired in 0.6.0 (product retired or no longer maintained, or output
+ * not read by the tool): continue, aider, windsurf, zed,
+ * chatgpt-custom-gpt, gemini-code-assist.
  */
 
 import type { PlatformAdapter, PlatformTarget, AdapterStyle } from "./index.js";
 
 import manifest from "../../../adapters/manifest.json" with { type: "json" };
+import { RETIRED_PLATFORM_TARGETS } from "./retired.js";
 
 import { kiroAdapter } from "../../../adapters/kiro/adapter.js";
 import { claudeAdapter } from "../../../adapters/claude/adapter.js";
@@ -30,12 +34,6 @@ import { copilotAdapter } from "../../../adapters/copilot/adapter.js";
 import { cursorAdapter } from "../../../adapters/cursor/adapter.js";
 import { codexAdapter } from "../../../adapters/codex/adapter.js";
 import { clineAdapter } from "../../../adapters/cline/adapter.js";
-import { continueAdapter } from "../../../adapters/continue/adapter.js";
-import { aiderAdapter } from "../../../adapters/aider/adapter.js";
-import { windsurfAdapter } from "../../../adapters/windsurf/adapter.js";
-import { zedAdapter } from "../../../adapters/zed/adapter.js";
-import { chatgptCustomGptAdapter } from "../../../adapters/chatgpt-custom-gpt/adapter.js";
-import { geminiCodeAssistAdapter } from "../../../adapters/gemini-code-assist/adapter.js";
 import { mcpAdapter } from "../../../adapters/mcp/adapter.js";
 
 /* ------------------------------------------------------------------ */
@@ -67,12 +65,6 @@ const ADAPTER_BY_MODULE: Readonly<Record<string, PlatformAdapter>> = {
   "../../../adapters/cursor/adapter.js": cursorAdapter,
   "../../../adapters/codex/adapter.js": codexAdapter,
   "../../../adapters/cline/adapter.js": clineAdapter,
-  "../../../adapters/continue/adapter.js": continueAdapter,
-  "../../../adapters/aider/adapter.js": aiderAdapter,
-  "../../../adapters/windsurf/adapter.js": windsurfAdapter,
-  "../../../adapters/zed/adapter.js": zedAdapter,
-  "../../../adapters/chatgpt-custom-gpt/adapter.js": chatgptCustomGptAdapter,
-  "../../../adapters/gemini-code-assist/adapter.js": geminiCodeAssistAdapter,
   "../../../adapters/mcp/adapter.js": mcpAdapter,
 };
 
@@ -130,6 +122,11 @@ const REGISTRY: Record<PlatformTarget, PlatformAdapter> = buildRegistry();
 export function getAdapter(target: string): PlatformAdapter {
   const adapter = REGISTRY[target as PlatformTarget];
   if (adapter) return adapter;
+  if (RETIRED_PLATFORM_TARGETS.includes(target)) {
+    throw new Error(
+      `Platform target '${target}' was removed in 0.6.0. Supported targets: ${listAdapters().join(", ")}`,
+    );
+  }
   throw new Error(
     `Unknown platform target '${target}'. Registered adapters: ${listAdapters().join(", ")}`,
   );

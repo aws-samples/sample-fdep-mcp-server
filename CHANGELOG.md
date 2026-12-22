@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
+### Removed
+
+- Platform targets `chatgpt-custom-gpt`, `gemini-code-assist`, `continue`, `windsurf`, `aider` and `zed`, with their adapters. OpenAI retired custom GPTs, Google ended Gemini Code Assist, Continue was archived, Windsurf became Devin Desktop and retired its Cascade agent, and Aider is no longer developed; the Aider and Zed adapters also wrote folders those tools do not read. Zed reads `AGENTS.md`, which the `codex` target produces. Supported targets are now `kiro`, `claude`, `copilot`, `cursor`, `codex`, `cline` and `mcp`.
+
+### Changed
+
+- `fde_render` with a removed target fails with "was removed in 0.6.0" and lists the supported targets.
+- Intentions saved by older versions that list a removed platform in `team.primaryAgenticPlatforms` still load, patch and resume: the removed ids are dropped and `fde_load_intention` / `fde_patch_intention` return a warning.
+
 ## [0.5.2] - 2026-12-22
 
 ### Removed

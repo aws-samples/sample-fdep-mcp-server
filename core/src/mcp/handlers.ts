@@ -19,7 +19,12 @@ import { loadAll, type LoadedProgram } from "../loader/index.js";
 import { loadLenses } from "../loader/lenses.js";
 import { loadSkillFile, loadSteeringFile } from "../loader/artifacts.js";
 import { validateIntention } from "../intention/loader.js";
-import { applyIntentionPatch, liftWorkloadFields, type IntentionPatch } from "../intention/patch.js";
+import {
+  applyIntentionPatch,
+  dropRetiredPlatforms,
+  liftWorkloadFields,
+  type IntentionPatch,
+} from "../intention/patch.js";
 import { resolve as resolveGraph } from "../resolver/index.js";
 import type { LoadedLens, ResolvedGraph } from "../resolver/types.js";
 import type { Intention } from "../intention/types.js";
@@ -173,7 +178,7 @@ export async function handleLoadIntention(
   }
   // appLevel / appType / primaryDescription live under `workload`; accept
   // them at the top level too and move them there.
-  const warnings = liftWorkloadFields(input);
+  const warnings = [...liftWorkloadFields(input), ...dropRetiredPlatforms(input)];
   const intention = validateIntention(input, schemasDir);
   const id = randomUUID();
   ctx.intentions.set(id, intention);
@@ -375,8 +380,15 @@ export async function handlePatchIntention(
   if (!base) throw new Error(`Unknown intentionId '${input.intentionId}'`);
   const schemasDir = join(ctx.workspaceRoot, "schemas");
   const mode = input.mode ?? "merge";
-  const warnings = liftWorkloadFields(input.patch);
-  const next = applyIntentionPatch(base, input.patch, mode, schemasDir);
+  // An intention resumed from an older engagement may still list a retired
+  // platform; clean the base too so re-validation passes.
+  const baseCopy = structuredClone(base) as unknown;
+  const warnings = [
+    ...dropRetiredPlatforms(baseCopy),
+    ...liftWorkloadFields(input.patch),
+    ...dropRetiredPlatforms(input.patch),
+  ];
+  const next = applyIntentionPatch(baseCopy as Intention, input.patch, mode, schemasDir);
   ctx.intentions.set(input.intentionId, next);
 
   const record: IntentionPatchRecord = {
@@ -865,6 +877,7 @@ export async function handleGetEngagementContext(
     try {
       const raw = JSON.parse(readFileSync(intentionPath, "utf-8"));
       if (raw.intention) {
+        dropRetiredPlatforms(raw.intention);
         intention = raw.intention as Intention;
         // Rehydrate into session so subsequent calls work
         const id = raw.intentionId ?? randomUUID();

@@ -21,6 +21,7 @@
 
 import { validateIntention } from "./loader.js";
 import type { Intention } from "./types.js";
+import { RETIRED_PLATFORM_TARGETS } from "../renderer/retired.js";
 
 export type PatchMode = "replace" | "merge";
 
@@ -29,6 +30,30 @@ export type PatchMode = "replace" | "merge";
  * them at the top level (the docs used to say `state.appLevel`).
  */
 const WORKLOAD_FIELDS = ["appLevel", "appType", "primaryDescription"] as const;
+
+/**
+ * Remove platform ids retired in 0.6.0 from `team.primaryAgenticPlatforms`,
+ * in place, so intentions saved by older versions still validate.
+ *
+ * @returns one warning per removed id (empty when nothing was removed)
+ */
+export function dropRetiredPlatforms(raw: unknown): string[] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+  const team = (raw as Record<string, unknown>).team;
+  if (!team || typeof team !== "object" || Array.isArray(team)) return [];
+  const t = team as Record<string, unknown>;
+  if (!Array.isArray(t.primaryAgenticPlatforms)) return [];
+  const removed = t.primaryAgenticPlatforms.filter(
+    (p): p is string => typeof p === "string" && RETIRED_PLATFORM_TARGETS.includes(p),
+  );
+  if (removed.length === 0) return [];
+  t.primaryAgenticPlatforms = t.primaryAgenticPlatforms.filter(
+    (p) => !(typeof p === "string" && RETIRED_PLATFORM_TARGETS.includes(p)),
+  );
+  return removed.map(
+    (p) => `platform '${p}' was removed in 0.6.0; dropped it from team.primaryAgenticPlatforms`,
+  );
+}
 
 /**
  * Move top-level `appLevel` / `appType` / `primaryDescription` into

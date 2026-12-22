@@ -42,7 +42,7 @@ export type Goal =
   | "aidlc"
   | "other";
 
-/** Supported agentic platform id (14 targets). */
+/** Supported agentic platform id (7 targets). */
 export type PlatformTargetId =
   | "kiro"
   | "claude"
@@ -50,12 +50,6 @@ export type PlatformTargetId =
   | "cursor"
   | "codex"
   | "cline"
-  | "continue"
-  | "aider"
-  | "windsurf"
-  | "zed"
-  | "chatgpt-custom-gpt"
-  | "gemini-code-assist"
   | "mcp";
 
 /** AIM score subtree. All perspectives optional. */

@@ -119,12 +119,6 @@ Regulated customers (`regulated: true`) always activate `responsible-ai` regardl
 | `copilot` | GitHub Copilot | `.github/` |
 | `codex` | OpenAI Codex | root |
 | `cline` | Cline | `.clinerules/` |
-| `continue` | Continue | `.continue/` |
-| `aider` | Aider | `.aider/` |
-| `windsurf` | Windsurf | `.windsurf/` |
-| `zed` | Zed | `.zed/` |
-| `chatgpt-custom-gpt` | ChatGPT Custom GPT | `.chatgpt/` |
-| `gemini-code-assist` | Gemini Code Assist | `.gemini/` |
 | `mcp` | MCP Server (no files) | — |
 
 ## Example

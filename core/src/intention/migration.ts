@@ -59,12 +59,6 @@ const VALID_PLATFORMS: readonly PlatformTargetId[] = [
   "cursor",
   "codex",
   "cline",
-  "continue",
-  "aider",
-  "windsurf",
-  "zed",
-  "chatgpt-custom-gpt",
-  "gemini-code-assist",
   "mcp",
 ];
 

@@ -64,7 +64,7 @@ export async function startMcpServer(
   const ctx = buildHandlerContext(opts.workspaceRoot);
 
   const server = new Server(
-    { name: "fde-mcp", version: "0.5.2" },
+    { name: "fde-mcp", version: "0.6.0" },
     { capabilities: { tools: {} } },
   );
 

@@ -37,7 +37,7 @@ Get AWS Labs' [aidlc-workflows](https://github.com/awslabs/aidlc-workflows) inst
    fde_install_assets(programId="aws-aidlc", engagementDir="<workspace-root>", target="<platform>")
    ```
 
-   Where `<platform>` is one of: `kiro`, `claude`, `cursor`, `copilot`, `codex`, `cline`, `continue`, `aider`, `windsurf`, `zed`, `chatgpt-custom-gpt`, `gemini-code-assist`
+   Where `<platform>` is one of: `kiro`, `claude`, `cursor`, `copilot`, `codex`, `cline`
 
    This installs:
    - Core workflow rule
