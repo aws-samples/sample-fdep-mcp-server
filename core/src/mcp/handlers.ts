@@ -984,12 +984,15 @@ New steering and skills may appear in \`.kiro/\` as the engagement progresses.`
 
 Run \`/build-app\` to begin the application build process.`;
 
+  // Kept in a plain string: the braces are literal README text, not a
+  // template placeholder (avoids semgrep missing-template-string-indicator).
+  const resumeCall = 'fde_get_engagement_context({ engagementDir: "<this directory>" })';
   const restartGuide = `## Resuming After Restart
 
 If you restart your session, the engagement state is persisted. Call:
 
 \`\`\`
-fde_get_engagement_context({ engagementDir: "<this directory>" })
+${resumeCall}
 \`\`\`
 
 This reloads the intention, active programs, and current stage into the MCP session.`;
