@@ -8,6 +8,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { assertInsideEngagement, PathValidationError } from "../security/path-validation.js";
 
 /* ------------------------------------------------------------------ */
 /*  Constants                                                          */
@@ -33,7 +34,9 @@ export interface ConflictEntry {
   /** Where the conflict file was written (if applicable). */
   conflictPath?: string;
   /** Reason for the conflict. */
-  reason: "hash-mismatch" | "non-managed-exists";
+  reason: "hash-mismatch" | "non-managed-exists" | "unsafe-path";
+  /** Human-readable detail (set for "unsafe-path"). */
+  detail?: string;
 }
 
 export interface RenderReport {
@@ -96,6 +99,16 @@ export function writeManaged(
       `Path escape detected: '${file.path}' resolves outside baseDir '${baseDir}'`,
     );
   }
+  // Symlink guard: a cloned or shared repo can contain symlinks that send a
+  // lexically-contained path somewhere else. Skip such targets and report them.
+  try {
+    assertInsideEngagement(fullPath, resolvedBase);
+  } catch (e) {
+    if (!(e instanceof PathValidationError)) throw e;
+    report.skipped.push(file.path);
+    report.conflicts.push({ targetPath: file.path, reason: "unsafe-path", detail: e.message });
+    return;
+  }
 
   const hash = contentHash(file.content);
   const header = buildHeader(hash);
@@ -150,6 +163,14 @@ export function writeManaged(
       path.basename(file.path),
     );
 
+    try {
+      assertInsideEngagement(conflictFile, resolvedBase);
+    } catch (e) {
+      if (!(e instanceof PathValidationError)) throw e;
+      report.skipped.push(file.path);
+      report.conflicts.push({ targetPath: file.path, reason: "unsafe-path", detail: e.message });
+      return;
+    }
     fs.mkdirSync(conflictDir, { recursive: true });
     fs.writeFileSync(conflictFile, fullContent, "utf8");
     report.conflicts.push({

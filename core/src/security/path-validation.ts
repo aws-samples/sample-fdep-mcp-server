@@ -11,7 +11,7 @@
  * and does NOT contain traversal sequences after resolution.
  */
 
-import { resolve, normalize, isAbsolute } from "node:path";
+import { resolve, normalize, isAbsolute, dirname, basename, join } from "node:path";
 import { realpathSync, existsSync, lstatSync } from "node:fs";
 
 /* ------------------------------------------------------------------ */
@@ -209,4 +209,88 @@ export function isPathContainedIn(filePath: string, rootDir: string): boolean {
     normalizedFile === normalizedRoot ||
     normalizedFile.startsWith(normalizedRoot + sep)
   );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Engagement-folder containment (symlink-aware)                      */
+/* ------------------------------------------------------------------ */
+
+/** True when something (file, dir, or symlink — even a dangling one) exists at p. */
+function lexists(p: string): boolean {
+  try {
+    lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Resolve `p` to its real location on disk: the real path of the deepest
+ * existing ancestor (all symlinks followed) joined with the segments that
+ * do not exist yet. Throws if an existing ancestor is a dangling symlink.
+ */
+function realPathOfNearestExisting(p: string): string {
+  let current = resolve(p);
+  const missing: string[] = [];
+  while (!lexists(current)) {
+    const parent = dirname(current);
+    if (parent === current) break;
+    missing.unshift(basename(current));
+    current = parent;
+  }
+  return join(realpathSync.native(current), ...missing);
+}
+
+function isWithin(candidate: string, root: string): boolean {
+  const sep = process.platform === "win32" ? "\\" : "/";
+  const c = process.platform === "win32" ? candidate.toLowerCase() : candidate;
+  const r = process.platform === "win32" ? root.toLowerCase() : root;
+  return c === r || c.startsWith(r.endsWith(sep) ? r : r + sep);
+}
+
+/**
+ * Guard for every read, write, or mkdir the kit performs inside an
+ * engagement folder. A cloned or shared repo can carry symlinks, so the
+ * lexical check done by `validateEngagementDir` is not enough.
+ *
+ * Rejects `target` when:
+ * - it is itself a symlink (including a dangling one), so the kit never
+ *   reads or writes through a link; or
+ * - its real location, after following every symlink in its parent
+ *   folders, is outside the real location of `engagementRoot`.
+ *
+ * Symlinked folders that resolve inside the engagement folder are allowed.
+ * A race between this check and the following file operation remains
+ * possible; that needs an attacker running locally at the same moment.
+ *
+ * @returns the absolute (unresolved) target path, for the caller to use
+ * @throws PathValidationError when the target is unsafe
+ */
+export function assertInsideEngagement(target: string, engagementRoot: string): string {
+  const absTarget = resolve(target);
+  let realRoot: string;
+  let realTarget: string;
+  try {
+    realRoot = realPathOfNearestExisting(engagementRoot);
+    realTarget = realPathOfNearestExisting(absTarget);
+  } catch {
+    throw new PathValidationError(
+      `Refusing to use '${absTarget}': a folder on its path is a broken symlink`,
+    );
+  }
+  // The engagement folder itself may be a symlink (validateEngagementDir
+  // vets that); everything below it may not be.
+  const isRoot = absTarget === resolve(engagementRoot);
+  if (!isRoot && lexists(absTarget) && lstatSync(absTarget).isSymbolicLink()) {
+    throw new PathValidationError(
+      `Refusing to read or write through symlink '${absTarget}'`,
+    );
+  }
+  if (!isWithin(realTarget, realRoot)) {
+    throw new PathValidationError(
+      `Refusing to use '${absTarget}': it resolves to '${realTarget}', outside the engagement folder '${realRoot}'`,
+    );
+  }
+  return absTarget;
 }

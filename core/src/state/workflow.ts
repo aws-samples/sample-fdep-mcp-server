@@ -15,6 +15,7 @@ import { replan, type Pipeline } from "../planner/index.js";
 import { renderAll } from "../renderer/orchestrator.js";
 import type { PlatformTarget } from "../renderer/index.js";
 import type { RenderReport } from "../renderer/managed.js";
+import { assertInsideEngagement } from "../security/path-validation.js";
 
 import {
   updateState,
@@ -64,7 +65,7 @@ const DEFAULT_TARGETS: PlatformTarget[] = ["kiro", "claude"];
  * list, or `undefined` if the manifest is absent or malformed.
  */
 function readManifestTargets(engagementDir: string): PlatformTarget[] | undefined {
-  const manifestPath = join(engagementDir, "render-manifest.json");
+  const manifestPath = assertInsideEngagement(join(engagementDir, "render-manifest.json"), engagementDir);
   if (!existsSync(manifestPath)) return undefined;
   try {
     const parsed = JSON.parse(readFileSync(manifestPath, "utf-8")) as {
@@ -89,7 +90,7 @@ function readManifestTargets(engagementDir: string): PlatformTarget[] | undefine
  * `pipeline.json` so `replan` can preserve completed stages.
  */
 function readCachedPipeline(engagementDir: string): Pipeline | undefined {
-  const p = join(engagementDir, "pipeline.json");
+  const p = assertInsideEngagement(join(engagementDir, "pipeline.json"), engagementDir);
   if (!existsSync(p)) return undefined;
   try {
     return JSON.parse(readFileSync(p, "utf-8")) as Pipeline;
@@ -180,12 +181,12 @@ export async function applyStateUpdateAndReplan(
 
   // 7. Persist pipeline.json + render-manifest.json.
   writeFileSync(
-    join(engagementDir, "pipeline.json"),
+    assertInsideEngagement(join(engagementDir, "pipeline.json"), engagementDir),
     JSON.stringify(pipeline, null, 2),
     "utf-8",
   );
   writeFileSync(
-    join(engagementDir, "render-manifest.json"),
+    assertInsideEngagement(join(engagementDir, "render-manifest.json"), engagementDir),
     JSON.stringify(
       {
         engagementId: state.customer,

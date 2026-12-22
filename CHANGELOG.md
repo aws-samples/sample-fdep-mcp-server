@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- MCP tools no longer follow symlinks out of the engagement folder. Before, a symlink inside the folder (for example one committed in a cloned repo, such as `.kiro -> ../elsewhere`) let `fde_render`, `fde_init_workspace` and `fde_install_assets` write kit files outside it, and let `fde_get_engagement_context` read files outside it. Every read, write and folder creation under the engagement folder now goes through `assertInsideEngagement`, which refuses a path that is itself a symlink or whose real location is outside the folder. The renderer reports such files as `unsafe-path` conflicts and skips them; the other tools stop with an error before writing. Symlinks that stay inside the folder still work.
+
 ### Fixed
 
 - `fde_render` and `fde_patch_intention` no longer replace `state.intake` wholesale when syncing the intention into `state/current.yaml`. Keys written by skills (`/aidlc-sync`'s `primaryUser`, `dataCeiling`, `discoveryComplete`, `discoverySource`, `parkedFields`, `appLevel`, ...) were dropped on every re-render, which violated the merge-only rule (#5) in `aidlc-fde-bridge.md` and silently reset `discoveryComplete`. Only intention-owned keys are now overwritten; a replace patch removes exactly the keys it dropped.
