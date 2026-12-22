@@ -102,7 +102,7 @@ Bridge AI-DLC's Inception artifacts to FDE's intake state. FDE programs (AIM, re
    - Report to the FDE which programs were added or removed by the re-resolution.
 
 9. **Tell the FDE the next steps:**
-   - "Discovery is complete. Run `ace plan` to see the updated activation graph based on the new intake fields."
+   - "Discovery is complete. Calling `fde_resolve` (then `fde_render`) to update the activation graph from the new intake fields."
    - "Run `/aidlc-construction` to begin Construction."
    - If any fields are parked: "These fields were parked: `<list>`. They block downstream programs that need them. Re-run `/aidlc-sync` after AI-DLC has updated the requirements to clear the parked list."
 

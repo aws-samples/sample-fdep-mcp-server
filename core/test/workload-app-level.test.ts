@@ -66,13 +66,13 @@ describe("workload fields", () => {
     expect(r.warnings).toHaveLength(1);
   });
 
-  it("program docs never point at a top-level appLevel or the old CLI", () => {
+  it("program docs never point at a top-level appLevel or the removed ace CLI", () => {
     const offenders: string[] = [];
     const programs = join(workspaceRoot, "programs");
     for (const rel of readdirSync(programs, { recursive: true }) as string[]) {
       if (!rel.endsWith(".md")) continue;
       const text = readFileSync(join(programs, rel), "utf-8");
-      if (/state\.appLevel|--app-level=/.test(text)) offenders.push(rel);
+      if (/state\.appLevel|--app-level=|`ace [a-z]/.test(text)) offenders.push(rel);
     }
     expect(offenders).toEqual([]);
   });
