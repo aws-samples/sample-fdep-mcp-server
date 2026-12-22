@@ -233,7 +233,7 @@ fde-kit/
 ├── bin/fdep-mcp.mjs        # MCP server entry point (stdio transport)
 ├── core/                   # Loader, resolver, renderer, state, MCP handlers, security
 ├── schemas/                # JSON Schemas for intention, lens, program, skill, steering
-├── adapters/               # 13 platform-native renderers + manifest.json + _shared/
+├── adapters/               # 7 platform-native renderers + manifest.json + _shared/
 ├── programs/               # 9 enablement programs
 ├── lenses/                 # 6 industry overlays
 ├── pipelines/              # Pipeline stage definitions
@@ -254,7 +254,7 @@ fde-kit/
 | [Quick Start](documentation/QUICKSTART.md) | Engineers, FDEs | MCP setup, first engagement in 5 minutes |
 | [MCP Tool Reference](documentation/MCP-TOOLS.md) | Developers | Detailed parameters, examples, error handling for all 12 tools |
 | [Adding a Program](documentation/ADD-A-PROGRAM.md) | Program authors | Authoring activation predicates and lens overlays |
-| [Adding an Adapter](documentation/ADD-AN-ADAPTER.md) | Platform integrators | Six touch points for a new adapter |
+| [Adding an Adapter](documentation/ADD-AN-ADAPTER.md) | Platform integrators | Every file to touch when adding a platform adapter |
 | [Invariants](documentation/INVARIANTS.md) | Contributors | 10 testable correctness properties |
 
 ---

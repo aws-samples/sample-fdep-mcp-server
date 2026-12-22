@@ -1,3 +1,8 @@
 # Cursor adapter
 
-Renders FDE artifacts into `.cursor/rules/`. Stub; filled in task 9.3.
+Target `cursor`. Writes into `.cursor/`:
+
+- `.cursor/rules/*.mdc`: steering as Cursor rules
+- `.cursor/skills/`: skills
+- `.cursor/references/`: reference files
+- `.cursor/specs/`: the engagement spec

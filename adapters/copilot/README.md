@@ -1,3 +1,8 @@
 # GitHub Copilot adapter
 
-Renders FDE artifacts into `.github/instructions/`. Stub; filled in task 9.1.
+Target `copilot`. Writes into `.github/`:
+
+- `.github/instructions/`: steering as instruction files
+- `.github/skills/`: skills
+- `.github/references/`: reference files
+- `.github/specs/`: the engagement spec

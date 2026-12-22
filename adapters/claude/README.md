@@ -1,6 +1,8 @@
 # Claude Code adapter
 
-Renders FDE portable artifacts into the `.claude/` subtree, degrading
-auto-inclusion and slash-commands as needed.
+Target `claude`. Writes into `.claude/`:
 
-Implementation lands in task 8 of the spec.
+- `.claude/CLAUDE.md`: all steering in one file; glob-scoped rules become "When working on `<glob>`" sections
+- `.claude/commands/`: skills as slash commands
+- `.claude/references/`: reference files
+- `.claude/specs/`: the engagement spec

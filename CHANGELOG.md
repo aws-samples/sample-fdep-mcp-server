@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `fde_render` with a removed target fails with "was removed in 0.6.0" and lists the supported targets.
+- Docs match the code: the user guide's adapters table (paths per target, Cline added), the MCP tool reference (`workload`, all seven AIM perspectives, `warnings`, `recordedIn`, `reason`, conflict reasons including `unsafe-path`, install paths per target, the symlink rule in the security notes), the adapter guide (all touch points, the real tests) and every adapter README.
 - Intentions saved by older versions that list a removed platform in `team.primaryAgenticPlatforms` still load, patch and resume: the removed ids are dropped and `fde_load_intention` / `fde_patch_intention` return a warning.
 
 ## [0.5.2] - 2026-12-22

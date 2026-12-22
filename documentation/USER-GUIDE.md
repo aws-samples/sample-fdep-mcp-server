@@ -76,15 +76,19 @@ Lenses activate automatically when the intention's `industry` matches. See [Lens
 
 Adapters render program content into platform-native formats. The same programs produce different file structures depending on your agent platform:
 
-| Platform | Where files go |
-|----------|---------------|
-| Kiro | `.kiro/steering/`, `.kiro/skills/` |
-| Claude | `.claude/CLAUDE.md` (monolithic) |
-| Cursor | `.cursor/rules/*.mdc` |
-| Copilot | `.github/copilot-instructions.md` |
-| Codex | `AGENTS.md` |
+| Platform | Target | Where files go |
+|----------|--------|---------------|
+| Kiro | `kiro` | `.kiro/steering/`, `.kiro/skills/<id>/SKILL.md`, `.kiro/specs/` |
+| Claude Code | `claude` | `.claude/CLAUDE.md`, `.claude/commands/`, `.claude/references/` |
+| Cursor | `cursor` | `.cursor/rules/*.mdc`, `.cursor/skills/`, `.cursor/references/` |
+| GitHub Copilot | `copilot` | `.github/instructions/`, `.github/skills/`, `.github/references/` |
+| OpenAI Codex | `codex` | `.codex/AGENTS.md`, `.codex/skills/` |
+| Cline | `cline` | `.clinerules/` (one file per steering rule) and `.clinerules/skills/` |
+| Any MCP client | `mcp` | No files; the agent reads content through `fde_get_skill` and `fde_get_steering` |
 
-All 13 platforms are supported simultaneously — render to multiple targets in a single call.
+Render to several targets in one `fde_render` call. Version 0.6.0 removed the `continue`, `aider`, `windsurf`, `zed`, `chatgpt-custom-gpt` and `gemini-code-assist` targets; Zed reads `AGENTS.md`, so Zed users can use the `codex` target.
+
+`fde_init_workspace` always writes the orchestration steering and skills into `.kiro/`, whichever target you render to later.
 
 ---
 
@@ -212,10 +216,11 @@ my-project/
 │   │   ├── ai-native-app-builder-layer-methodology.md
 │   │   ├── aws-aidlc-no-simulated-data.md
 │   │   └── ...
-│   └── skills/                # Capabilities the agent can invoke
-│       ├── ai-native-app-builder-build-aws-app/SKILL.md
-│       ├── aws-aidlc-start-inception/SKILL.md
-│       └── ...
+│   ├── skills/                # Capabilities the agent can invoke
+│   │   ├── ai-native-app-builder-build-aws-app/SKILL.md
+│   │   ├── aws-aidlc-start-inception/SKILL.md
+│   │   └── ...
+│   └── specs/                 # Engagement spec
 ├── state/
 │   ├── intention.json         # Persisted intention for resume
 │   ├── resolution.json        # Which programs activated and why
@@ -344,4 +349,4 @@ See [Adding a Program](ADD-A-PROGRAM.md) for the full guide.
 
 Add an entry to `adapters/manifest.json` and create `adapters/<id>/adapter.ts`.
 
-See [Adding an Adapter](ADD-AN-ADAPTER.md) for the six touch points.
+See [Adding an Adapter](ADD-AN-ADAPTER.md) for every file to touch.
