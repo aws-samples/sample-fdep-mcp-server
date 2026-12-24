@@ -19,7 +19,7 @@ Activate AI-DLC's Construction phase. AI-DLC's rules drive the per-unit loop (Fu
 
 1. **Verify AI-DLC is installed.** Per `aidlc-fde-bridge.md` detection. If not, refuse with a pointer to `/aidlc-install`.
 2. **Verify Inception is complete.**
-   - `aidlc-docs/inception/requirements/**` must exist.
+   - The requirements folder of the AI-DLC record must have content: `aidlc-docs/inception/requirements/**`, or the requirements folder of the per-intent record under `aidlc/spaces/` (see "Where AI-DLC keeps its record" in `aidlc-fde-bridge.md`).
    - AI-DLC `aidlc-state.md` must show the Inception phase as approved.
    - If either fails: refuse with "Inception is not complete. Run `/aidlc-inception` first."
 3. **Verify FDE intake is synced.** `state.intake.discoveryComplete === true`. If false: tell the FDE "Run `/aidlc-sync` first to mirror AI-DLC requirements into FDE intake."
@@ -56,6 +56,7 @@ Activate AI-DLC's Construction phase. AI-DLC's rules drive the per-unit loop (Fu
      }
    }
    ```
+   The paths shown are for an `aidlc-docs/` record. For a per-intent record, write that record's `construction/`, `construction/build-and-test/` and `audit/` paths instead.
 9. Write the construction-kickoff receipt at `artifacts/aws-aidlc/construction-kickoff-{timestamp}.md` linking to the AI-DLC construction artifacts.
 10. **Re-resolve and re-render (MANDATORY).** After advancing to `transform` stage:
     - Call `fde_patch_intention` to update the intention with any new information gathered during Construction (e.g., appLevel or app type confirmed, sent as `{ "workload": { "appLevel": "MVP", "appType": "rag-assistant" } }`; these fields go under `workload`, never at the top level).
@@ -74,8 +75,8 @@ Activate AI-DLC's Construction phase. AI-DLC's rules drive the per-unit loop (Fu
 
 ## Done when
 
-- `aidlc-docs/construction/**` exists with at least one unit completed.
-- `aidlc-docs/construction/build-and-test/` exists.
+- `construction/**` in the AI-DLC record (`aidlc-docs/`, or the per-intent record) exists with at least one unit completed.
+- `construction/build-and-test/` in the AI-DLC record exists.
 - AI-DLC's `aidlc-state.md` shows Construction phase as complete.
 - FDE's `state/history.jsonl` has an `aidlc-construction-complete` decision entry.
 - `currentStage` advanced to `transform`.

@@ -28,6 +28,34 @@ AI-DLC is considered installed if **any** of these are present in the engagement
 
 The state flag `aidlcInstalled: true` in `state/current.yaml` is set by the `/aidlc-install` skill once installation is verified.
 
+## Where AI-DLC keeps its record
+
+AI-DLC writes its documents to one of two places, depending on the release that wrote them. "The AI-DLC record" in this file and in the `aws-aidlc` skills means whichever one applies.
+
+| | Flat record (the rules files, and AI-DLC before 2.1) | Per-intent record (AI-DLC 2.1 and later, so every AI-DLC CLI release) |
+|---|---|---|
+| Record folder | `aidlc-docs/` | `aidlc/spaces/<space>/intents/<record>/`, one per piece of work |
+| State file | `aidlc-docs/aidlc-state.md` | `<record>/aidlc-state.md` |
+| Verbatim user input | `aidlc-docs/audit.md` | `<record>/audit/*.md` (one file per machine and clone) |
+| Requirements | `aidlc-docs/inception/requirements/` or `requirements-analysis/` | `<record>/inception/requirements-analysis/` or `requirements/` |
+| User stories | `aidlc-docs/inception/user-stories/` | `<record>/inception/user-stories/` |
+| Application design | `aidlc-docs/inception/application-design/` | `<record>/inception/domain-design/` or `application-design/` |
+| Construction | `aidlc-docs/construction/` | `<record>/construction/` |
+
+The folder names inside a record follow the release that wrote it, not the layout. The rules files write `requirements/` and `application-design/`; AI-DLC 2.x writes `requirements-analysis/`, and `domain-design/` from 2.6. A record that AI-DLC moved out of `aidlc-docs/` keeps the names it had. Look for both names before deciding a folder is missing.
+
+The per-intent record is called the CLI record below. To find it:
+
+1. **Space.** The name in `aidlc/active-space`. If that file is absent: the only folder under `aidlc/spaces/`, otherwise `default`.
+2. **Record.** The name in `aidlc/spaces/<space>/intents/active-intent`. If that file is absent: leave out the records `intents/intents.json` marks `"status": "archived"`, then take the only folder under `intents/` that holds an `aidlc-state.md`, otherwise the one row with `"status": "in-flight"`.
+3. **Still more than one candidate?** Ask the FDE which piece of work this engagement is. Never guess.
+
+`fde_get_engagement_context` follows the same order and returns the state file's location in `aidlcState.path`; the record folder is that path without `/aidlc-state.md`. It returns `aidlcState: null` in case 3, so `null` on an engagement that has an `aidlc/spaces/` folder means "ask", not "no record".
+
+The two pointer files are AI-DLC's own and it does not commit them, so a fresh clone has neither. Using the only space when it is not called `default`, and the one `in-flight` row among several records, are this kit's rules for that case, not AI-DLC's.
+
+AI-DLC 2.1 and later moves an `aidlc-docs/` record into the per-intent layout the first time it runs, so when both exist the CLI record is the live one. Paths written as `aidlc-docs/...` in the tables below, and in the `aws-aidlc` skills and references, are the flat-record names; for a CLI record read them through the table above. `/aidlc-sync` and `/aidlc-construction` do this already.
+
 ## Recommended Program Sequence
 
 When multiple programs are active alongside `aws-aidlc`, follow this order:
@@ -101,10 +129,10 @@ When AWS Labs eventually publishes their own Operations rules, the routing in th
 
 ## State and audit-trail rules
 
-1. **AI-DLC's `aidlc-docs/audit.md` is the source of truth for verbatim user input.** FDE's `state/history.jsonl` records FDE-program-level decisions only and references the AI-DLC audit log timestamp.
+1. **AI-DLC's audit log is the source of truth for verbatim user input** (`aidlc-docs/audit.md`, or the files under `audit/` in a CLI record). FDE's `state/history.jsonl` records FDE-program-level decisions only and references the AI-DLC audit log timestamp.
 2. **Decision kinds that imply user acknowledgement** must include an `evidence` field per `discovery-first-gate.md` rule 3. When AI-DLC is in use, the `evidence` field cites the AI-DLC audit log entry: `{"source":"aidlc-audit","timestamp":"<iso>"}`.
-3. **`state.intake.*` mirrors AI-DLC requirements** but does not duplicate them. The mirror is for downstream FDE programs that read intake; the source remains `aidlc-docs/inception/requirements/`.
-4. **Stage transitions in FDE happen automatically when AI-DLC artifacts land.** The discovery program's exit criterion fires when `aidlc-docs/inception/requirements/**` exists plus `state.intake.discoveryComplete=true`. No separate manual transition.
+3. **`state.intake.*` mirrors AI-DLC requirements** but does not duplicate them. The mirror is for downstream FDE programs that read intake; the source remains the requirements folder of the AI-DLC record.
+4. **Stage transitions in FDE happen automatically when AI-DLC artifacts land.** The discovery program's exit criterion fires when the requirements folder of the AI-DLC record has content plus `state.intake.discoveryComplete=true`. No separate manual transition. The `target` of the `aidlc-inception-complete` and `aidlc-construction-complete` exit criteria names the flat record only (`aidlc-docs/...`); for a CLI record, check the same folder inside the record.
 5. **`state/current.yaml` is merge-only.** When any skill updates the state file, it MUST use a read-modify-write pattern: read the existing file, add or update only the specified fields, write it back. Never rewrite the entire file from scratch. Existing fields (`customer`, `intent`, `intake`, `aimTier`, `currentStage`, `decisions`, `startedAt`, `updatedAt`) must never be removed during an update. This is especially important during `/aidlc-install` (which adds `aidlcInstalled`, `aidlcVersion`, `aidlcInstalledAt`) and `/aidlc-sync` (which updates `intake.*` fields).
 
 ## What happens if AI-DLC is in the active program set but not installed

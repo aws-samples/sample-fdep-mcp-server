@@ -203,7 +203,7 @@ export const MCP_TOOLS: readonly McpToolDeclaration[] = [
   {
     name: "fde_get_engagement_context",
     description:
-      "Load engagement context from disk for session resume. Reads state/intention.json, state/resolution.json, aidlc-state, and engagement spec from the given directory. Rehydrates the intention into the MCP session so subsequent tool calls (resolve, patch, aim_assess) work without re-loading. Use at session start to resume a previously created engagement.",
+      "Load engagement context from disk for session resume. Reads state/intention.json, state/resolution.json, AI-DLC's aidlc-state.md (the current record under aidlc/spaces/ when AI-DLC 2.1 or later, such as the AI-DLC CLI, keeps one there, otherwise aidlc-docs/; aidlcState is null when there is no state file or when several records exist and nothing marks the current one), and engagement spec from the given directory. Rehydrates the intention into the MCP session so subsequent tool calls (resolve, patch, aim_assess) work without re-loading. Use at session start to resume a previously created engagement.",
     inputSchema: {
       type: "object",
       required: ["engagementDir"],
