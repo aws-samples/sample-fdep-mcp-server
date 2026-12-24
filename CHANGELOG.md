@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `/aidlc-install` recognises a workspace where the AI-DLC CLI (2.x) is already set up. It records that install (`aidlcSource: cli`) and no longer places the bundled 1.0.0 rules files beside the CLI's own. The `aws-aidlc` bridge steering lists the CLI's markers under "Detection", and on a CLI install `/aidlc-inception` suggests `/aidlc ...` and `/aidlc-construction` suggests `/aidlc --resume` as the kickoff.
+
+### Fixed
+
+- The AI-DLC installation guide no longer points at `releases/latest` for a rules zip. That is now a 2.x CLI release with no zip; the guide names the bundled version (1.0.0) and the last release that ships a rules zip (`v1.0.1`).
+
 ## [0.6.1] - 2026-12-22
 
 ### Security

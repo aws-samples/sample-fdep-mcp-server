@@ -150,6 +150,8 @@ After creating the engagement, your workspace has steering and skills for ai-nat
 
 The agent runs `/aidlc-install`, copies ~30KB of workflow rules into `.kiro/steering/aws-aidlc-rules/`, and records the installation in state. You confirm with "yes" when prompted.
 
+If the workspace already has the AI-DLC CLI (2.x) set up, `/aidlc-install` records that install and copies nothing, and Inception starts with `/aidlc <description>` instead of the prompt below.
+
 **Step 2 — Run Inception:**
 > Prompt: *"Using AI-DLC, capture the requirements for our clinical decision support system"*
 
