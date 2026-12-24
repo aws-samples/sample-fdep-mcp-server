@@ -854,6 +854,140 @@ export interface GetEngagementContextInput {
   engagementDir: string;
 }
 
+/** True for a plain folder or file name: no separators, not `.` or `..`. */
+function isSingleSegment(name: string): boolean {
+  return name.length > 0 && name !== "." && name !== ".." && !/[\\/\0]/.test(name);
+}
+
+/** Path of a regular file inside the engagement folder, or null. Folders, FIFOs and symlinks do not count. */
+function regularFile(root: string, ...segments: string[]): string | null {
+  const p = optionalEngagementPath(root, ...segments);
+  if (!p) return null;
+  try {
+    return statSync(p).isFile() ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+/** First line of a small pointer file inside the engagement folder, when it is a plain name. */
+function readPointerFile(root: string, ...segments: string[]): string | null {
+  const p = regularFile(root, ...segments);
+  if (!p) return null;
+  try {
+    const name = readFileSync(p, "utf-8").split(/\r?\n/)[0].trim();
+    return isSingleSegment(name) ? name : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Names of the real (non-symlink) folders directly under a folder inside the engagement folder. */
+function childFolders(root: string, ...segments: string[]): string[] {
+  const dir = optionalEngagementPath(root, ...segments);
+  if (!dir || !existsSync(dir)) return [];
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+function aidlcIntentsDir(space: string): string[] {
+  return ["aidlc", "spaces", space, "intents"];
+}
+
+/** Folder name and status (trimmed, lower case) of each row in a space's `intents.json`. */
+function aidlcRegistryRows(root: string, space: string): Array<{ dirName: string; status: string }> {
+  const p = regularFile(root, ...aidlcIntentsDir(space), "intents.json");
+  if (!p) return [];
+  try {
+    const rows: unknown = JSON.parse(readFileSync(p, "utf-8").replace(/^\uFEFF/, ""));
+    if (!Array.isArray(rows)) return [];
+    return (rows as Array<{ status?: unknown; dirName?: unknown } | null>).flatMap((r) =>
+      typeof r?.dirName === "string" && typeof r.status === "string"
+        ? [{ dirName: r.dirName, status: r.status.trim().toLowerCase() }]
+        : [],
+    );
+  } catch {
+    // A hand-edited registry that is not strict JSON is treated as having no rows.
+    return [];
+  }
+}
+
+/**
+ * The records of a space that hold an `aidlc-state.md` and are not archived,
+ * with the status `intents.json` gives each. A record with no row stays in.
+ */
+function aidlcRecords(
+  root: string,
+  space: string,
+): Array<{ name: string; status: string | undefined }> {
+  const intentsDir = aidlcIntentsDir(space);
+  const rows = aidlcRegistryRows(root, space);
+  return childFolders(root, ...intentsDir)
+    .filter((name) => regularFile(root, ...intentsDir, name, "aidlc-state.md") !== null)
+    .map((name) => ({ name, status: rows.find((r) => r.dirName === name)?.status }))
+    .filter((r) => r.status !== "archived");
+}
+
+/**
+ * Find AI-DLC's `aidlc-state.md` for an engagement, as path segments relative
+ * to the engagement folder.
+ *
+ * Two layouts exist. The rules files, and AI-DLC releases before 2.1, keep one
+ * record at `aidlc-docs/`. AI-DLC 2.1 and later (every AI-DLC CLI release)
+ * keeps one record per piece of work at
+ * `aidlc/spaces/<space>/intents/<record>/`, with two pointer files naming the
+ * current one: `aidlc/active-space` and `<space>/intents/active-intent`.
+ * AI-DLC moves an `aidlc-docs/` record into the newer layout on first run, so
+ * when both exist the newer one is live and is read first.
+ *
+ * The order follows AI-DLC's own: the pointer files, then the only record
+ * that is not archived. Two steps are this kit's own, for a checkout where
+ * the pointer files are absent (AI-DLC does not commit them): the only space
+ * is used when it is not called `default`, and among several records the one
+ * row marked `in-flight` is used.
+ *
+ * Returns "ambiguous" when more than one record is left and nothing says
+ * which is current; the caller reports no state instead of guessing. Every
+ * path is checked with `optionalEngagementPath`.
+ */
+function findAidlcStateFile(root: string): string[] | "ambiguous" | null {
+  const flat = ["aidlc-docs", "aidlc-state.md"];
+  const flatOrNull = () => (regularFile(root, ...flat) ? flat : null);
+
+  const spaces = childFolders(root, "aidlc", "spaces");
+  const pointedSpace = readPointerFile(root, "aidlc", "active-space");
+  const space =
+    pointedSpace && spaces.includes(pointedSpace)
+      ? pointedSpace
+      : spaces.length === 1
+        ? spaces[0]
+        : spaces.includes("default")
+          ? "default"
+          : null;
+  if (!space) {
+    // No space, or several with none marked current and none called `default`.
+    return spaces.some((s) => aidlcRecords(root, s).length > 0) ? "ambiguous" : flatOrNull();
+  }
+
+  const stateIn = (record: string) => [...aidlcIntentsDir(space), record, "aidlc-state.md"];
+
+  const pointedIntent = readPointerFile(root, ...aidlcIntentsDir(space), "active-intent");
+  if (pointedIntent && regularFile(root, ...stateIn(pointedIntent))) return stateIn(pointedIntent);
+
+  const records = aidlcRecords(root, space);
+  if (records.length === 0) return flatOrNull();
+  if (records.length === 1) return stateIn(records[0].name);
+
+  const inFlight = records.filter((r) => r.status === "in-flight");
+  return inFlight.length === 1 ? stateIn(inFlight[0].name) : "ambiguous";
+}
+
 export async function handleGetEngagementContext(
   ctx: HandlerContext,
   input: GetEngagementContextInput,
@@ -901,14 +1035,20 @@ export async function handleGetEngagementContext(
     }
   }
 
-  // Try to load aidlc-state if it exists
+  // Try to load aidlc-state if it exists (aidlc/spaces/ record first, then aidlc-docs/)
   let aidlcState: Record<string, unknown> | null = null;
-  const aidlcStatePath = optionalEngagementPath(absDir, "aidlc-docs", "aidlc-state.md");
-  if (aidlcStatePath && existsSync(aidlcStatePath)) {
-    try {
-      aidlcState = { content: readFileSync(aidlcStatePath, "utf-8") };
-    } catch {
-      // ignore
+  const aidlcStateSegments = findAidlcStateFile(absDir);
+  if (Array.isArray(aidlcStateSegments)) {
+    const aidlcStatePath = optionalEngagementPath(absDir, ...aidlcStateSegments);
+    if (aidlcStatePath && existsSync(aidlcStatePath)) {
+      try {
+        aidlcState = {
+          content: readFileSync(aidlcStatePath, "utf-8"),
+          path: aidlcStateSegments.join("/"),
+        };
+      } catch {
+        // ignore
+      }
     }
   }
 

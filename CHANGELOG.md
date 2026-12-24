@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `fde_get_engagement_context` finds AI-DLC's state file in the per-intent layout that AI-DLC 2.1 and later (every AI-DLC CLI release) writes, `aidlc/spaces/<space>/intents/<record>/aidlc-state.md`, as well as `aidlc-docs/aidlc-state.md`. The current record is the one named by AI-DLC's `active-space` and `active-intent` pointer files, then the only record `intents.json` does not mark `archived`, then the one row marked `in-flight`. When several records exist and nothing marks the current one, `aidlcState` is `null` rather than a guess. `aidlcState` now also carries `path`, the file's location relative to the engagement folder.
+- `/aidlc-sync` and the `/aidlc-construction` pre-flight read the per-intent record as well as `aidlc-docs/`, under either set of folder names (`requirements/` or `requirements-analysis/`, `application-design/` or `domain-design/`). The `aws-aidlc` bridge steering has a section on where AI-DLC keeps its record in each layout. The other `aws-aidlc` skills and references still write paths as `aidlc-docs/...`; the bridge says how to read them for a per-intent record.
+
+### Changed
+
+- The descriptions of the `aidlc-inception-complete` and `aidlc-construction-complete` exit criteria of `aws-aidlc` say where to look in a per-intent record. Their `target` is unchanged and still names `aidlc-docs/`.
+
 ## [0.6.1] - 2026-12-22
 
 ### Security

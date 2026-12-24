@@ -283,6 +283,8 @@ Resume a previously rendered engagement. Reads state files from disk and rehydra
 
 **Returns:** `{ intentionId, intention, resolution, aidlcState, currentStage, activePrograms, engagementDir }`. Files that are symlinks, or resolve outside the engagement folder, are treated as missing.
 
+`aidlcState` is `{ content, path }` or `null`. `path` is where AI-DLC's `aidlc-state.md` was found, relative to the engagement folder. The per-intent record that AI-DLC 2.1 and later (every AI-DLC CLI release) keeps is read first: `aidlc/spaces/<space>/intents/<record>/aidlc-state.md`. The space is the one named in `aidlc/active-space`, then the only space, then `default`. The record is the one named in `intents/active-intent`, then the only record that `intents/intents.json` does not mark `archived`, then the one row marked `in-flight`. The pointer files and the archived rule are AI-DLC's own; the only-space and `in-flight` steps are this kit's, for a clone that has no pointer files. `aidlc-docs/aidlc-state.md` is read when no such record exists. `null` means either that no state file was found or that several records exist and nothing marks the current one; in the second case ask the FDE which record applies instead of treating AI-DLC as not started.
+
 ---
 
 ### fde_init_workspace

@@ -56,7 +56,7 @@ exitCriteria:
   # this replaces the old discovery dependency. Inception captures requirements
   # and patches the intention via fde_patch_intention.
   - id: aidlc-inception-complete
-    description: "AI-DLC Inception artifacts exist under aidlc-docs/inception/."
+    description: "AI-DLC Inception artifacts exist. The target names the flat record (aidlc-docs/). For a per-intent record (aidlc/spaces/<space>/intents/<record>/, AI-DLC 2.1 and later) check inception/requirements-analysis/ or inception/requirements/ inside the record."
     check: artifact-exists
     target: "aidlc-docs/inception/requirements/**"
 
@@ -70,7 +70,7 @@ exitCriteria:
 
   # Stage: transform — Construction artifacts exist.
   - id: aidlc-construction-complete
-    description: "AI-DLC Construction artifacts exist under aidlc-docs/construction/."
+    description: "AI-DLC Construction artifacts exist. The target names the flat record (aidlc-docs/). For a per-intent record (aidlc/spaces/<space>/intents/<record>/, AI-DLC 2.1 and later) check construction/ inside the record."
     check: artifact-exists
     target: "aidlc-docs/construction/**"
 
