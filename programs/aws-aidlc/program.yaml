@@ -48,7 +48,7 @@ references:
 exitCriteria:
   # Stage: intent — installation completed before any other artifact.
   - id: aidlc-installed
-    description: "AWS Labs AI-DLC rules are installed in the engagement workspace."
+    description: "AWS Labs AI-DLC is installed in the engagement workspace: the rules files, or an existing AI-DLC CLI install."
     check: state-matches
     target: "aidlcInstalled"
 

@@ -32,6 +32,10 @@ Activate AI-DLC's Construction phase. AI-DLC's rules drive the per-unit loop (Fu
 
    > "Using AI-DLC, advance to Construction for the units defined in Inception."
 
+   On an AI-DLC CLI install (`state.aidlcSource` is `cli`), the CLI carries on from its saved checkpoint instead. Suggest:
+
+   > `/aidlc --resume`
+
    Ask the FDE to confirm or adjust.
 3. Wait for the FDE to type or confirm the prompt. AI-DLC's rules take over.
 4. **Do not interfere** with AI-DLC's per-unit loop. Each unit completes fully (design + code) before the next begins. Each stage requires explicit user confirmation. The agent's role is to follow AI-DLC's rules and to surface FDE references when the AI-DLC design stages call for them.

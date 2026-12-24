@@ -32,6 +32,10 @@ Activate AI-DLC's Inception phase for this engagement. The substantive work — 
 
    > "Using AI-DLC, capture the requirements and design for {customer}'s {primaryWorkload} workload."
 
+   On an AI-DLC CLI install (`state.aidlcSource` is `cli`, or the CLI markers in the bridge's "Detection" section are present), the workflow starts with the CLI's own command instead:
+
+   > `/aidlc capture the requirements and design for {customer}'s {primaryWorkload} workload`
+
    The agent should suggest this exact line and ask the FDE to confirm or adjust before sending it.
 
 3. Wait for the FDE to type or confirm the prompt. Once they do, the AI-DLC rules take over.

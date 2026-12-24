@@ -13,7 +13,9 @@ The bridge is in force only when the `aws-aidlc` program is in the engagement's 
 
 ## Detection ↔ is AI-DLC actually installed?
 
-AI-DLC is considered installed if **any** of these are present in the engagement directory:
+AI-DLC is considered installed if **any** of these are present in the engagement directory.
+
+Rules files (AI-DLC 1.x, which is what `/aidlc-install` places):
 
 - `.kiro/steering/aws-aidlc-rules/core-workflow.md`
 - `.kiro/steering/aws-aidlc-rules/` (directory)
@@ -26,7 +28,14 @@ AI-DLC is considered installed if **any** of these are present in the engagement
 - `.aidlc-rule-details/` (directory)
 - `.kiro/aws-aidlc-rule-details/` (directory)
 
-The state flag `aidlcInstalled: true` in `state/current.yaml` is set by the `/aidlc-install` skill once installation is verified.
+The AI-DLC CLI (AI-DLC 2.x, set up by the FDE with `aidlc config --harness <platform>`):
+
+- The CLI's `aidlc` skill: `.kiro/skills/aidlc/SKILL.md`, `.claude/skills/aidlc/SKILL.md`, `.cursor/skills/aidlc/SKILL.md`, `.github/skills/aidlc/SKILL.md` or `.agents/skills/aidlc/SKILL.md`
+- `aidlc/spaces/` (directory), the CLI's workspace
+
+A CLI install and the rules files are two copies of the AI-DLC rules at different versions. An engagement uses one of them. When the CLI is present, `/aidlc-install` records it and does not place the rules files beside it.
+
+The state flag `aidlcInstalled: true` in `state/current.yaml` is set by the `/aidlc-install` skill once installation is verified. `aidlcSource` records which kind was found: `rules` or `cli`.
 
 ## Recommended Program Sequence
 
@@ -56,7 +65,7 @@ When multiple programs are active alongside `aws-aidlc`, follow this order:
 
 | FDE concern | Owner |
 |---|---|
-| Discovery skill (`/discovery`) | Defers to AI-DLC. Returns a one-line message telling the FDE to start with "Using AI-DLC, ..." which activates AI-DLC Requirements Analysis. |
+| Discovery skill (`/discovery`) | Defers to AI-DLC. Returns a one-line message telling the FDE to start with "Using AI-DLC, ..." (or `/aidlc <description>` on a CLI install), which activates AI-DLC Requirements Analysis. |
 | Verbatim user input | AI-DLC `aidlc-docs/audit.md` |
 | Requirements artifact | AI-DLC `aidlc-docs/inception/requirements/` |
 | User stories (if produced) | AI-DLC `aidlc-docs/inception/user-stories/` |

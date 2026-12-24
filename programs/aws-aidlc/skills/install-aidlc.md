@@ -1,7 +1,7 @@
 ---
 id: install-aidlc
 name: Install AWS AI-DLC
-description: Walks the FDE through installing AWS Labs' aidlc-workflows in the engagement workspace, verifies the install, and records the installation in engagement state. Idempotent — re-running on an installed engagement detects this and skips.
+description: Walks the FDE through installing AWS Labs' aidlc-workflows in the engagement workspace, verifies the install, and records the installation in engagement state. If the AI-DLC CLI is already set up in the workspace, records that install and places no rules files. Idempotent — re-running on an installed engagement detects this and skips.
 trigger:
   kind: command
   phrase: "/aidlc-install"
@@ -25,7 +25,17 @@ Get AWS Labs' [aidlc-workflows](https://github.com/awslabs/aidlc-workflows) inst
    - `.github/copilot-instructions.md` parent path present → GitHub Copilot
    - None of the above + `AGENTS.md` writable → OpenAI Codex
    - Multiple → ask the FDE which one to install for; default to Kiro if both `.kiro/` and `.claude/` exist
-2. Detect prior install per `aidlc-fde-bridge.md` "Detection" section. If installed already, skip to the receipt step and record an idempotent re-install.
+2. Detect prior install per `aidlc-fde-bridge.md` "Detection" section.
+   - **Rules files already present:** skip to the receipt step and record an idempotent re-install.
+   - **AI-DLC CLI present** (the CLI's `aidlc` skill or `aidlc/spaces/`): follow "When the AI-DLC CLI is already installed" below instead of the Procedure. Do **not** call `fde_install_assets`: it would place the bundled 1.x rules next to the CLI's own, and the agent would then load two versions of the AI-DLC rules.
+
+## When the AI-DLC CLI is already installed
+
+1. Tell the FDE: "The AI-DLC CLI is already set up in this workspace. I will record that install and add no rules files. Confirm to proceed." Wait for explicit confirmation, as in step 2 of the Procedure.
+2. Get the CLI version: ask the FDE to run `/aidlc --version` and paste the result, or read `.aidlc-version` if the project pins one. If neither is available, record `aidlcVersion: unknown`; never fill in a version that was not read.
+3. **MERGE** into `state/current.yaml` exactly as in step 6 of the Procedure, with `aidlcSource: cli` and the version from the previous step.
+4. Append the decision entry from step 7 of the Procedure, adding `"source":"cli"` to `detail`.
+5. Write the receipt from step 8 of the Procedure. Under install paths, list the CLI markers that were found and state that no files were placed. The next-step line is unchanged: "Run `/aidlc-inception` to begin AI-DLC's Requirements Analysis."
 
 ## Procedure
 
@@ -56,11 +66,12 @@ Get AWS Labs' [aidlc-workflows](https://github.com/awslabs/aidlc-workflows) inst
 5. Verify installation by re-running the detection logic in step 2 of pre-flight. If the detection paths are now satisfied, proceed; if not, surface the failure and stop.
 6. **MERGE** into `state/current.yaml` (do NOT overwrite the file — preserve all existing fields):
    - Add field `aidlcInstalled: true`
+   - Add field `aidlcSource: rules`
    - Add field `aidlcVersion: <captured from VERSION file>`
    - Add field `aidlcInstalledAt: <iso timestamp>`
    - Update field `updatedAt: <same iso timestamp as aidlcInstalledAt>`
 
-   ⚠️ **Critical:** The existing fields (`customer`, `intent`, `intake`, `aimTier`, `currentStage`, `decisions`, `startedAt`) MUST remain untouched. Read the file first, add the three new fields, refresh `updatedAt`, then write it back. Never rewrite the entire file from scratch.
+   ⚠️ **Critical:** The existing fields (`customer`, `intent`, `intake`, `aimTier`, `currentStage`, `decisions`, `startedAt`) MUST remain untouched. Read the file first, add the four new fields, refresh `updatedAt`, then write it back. Never rewrite the entire file from scratch.
 7. Append a decision entry to `state/history.jsonl`:
    ```json
    {"ts":"<iso>","actor":"fde","kind":"aidlc-installed","detail":{"version":"<v>","platform":"<p>","evidence":{"source":"chat","userInput":"<verbatim confirmation string>"}}}
@@ -89,5 +100,6 @@ Get AWS Labs' [aidlc-workflows](https://github.com/awslabs/aidlc-workflows) inst
 ## Anti-patterns this skill rejects
 
 - **Auto-running install commands without explicit FDE confirmation.** The install touches the FDE's project structure; consent is non-negotiable.
+- **Placing the bundled rules files in a workspace that already has the AI-DLC CLI.** Two versions of the AI-DLC rules in one workspace give the agent conflicting instructions. Record the CLI install instead.
 - **Assuming a successful install without re-running detection.** "I copied the files" is not the same as "the agent can read the rules." Verify before recording state.
 - **Recording the install decision without an evidence string.** The decision-entry's `evidence` field cites the FDE's verbatim confirmation per `discovery-first-gate.md` rule 3.

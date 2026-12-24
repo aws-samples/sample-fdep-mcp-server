@@ -108,6 +108,7 @@ The principle: AI-DLC owns the verbatim audit log; FDE's history.jsonl points at
 | Field | Set by | Purpose |
 |---|---|---|
 | `aidlcInstalled` (bool) | `/aidlc-install` | Triggers bridge routing |
+| `aidlcSource` (`rules` or `cli`) | `/aidlc-install` | Which AI-DLC install the engagement uses: the rules files, or an existing AI-DLC CLI install |
 | `aidlcVersion` (string) | `/aidlc-install` | Audit |
 | `aidlcInstalledAt` (iso) | `/aidlc-install` | Audit |
 | `aidlcPlatform` (enum) | `/aidlc-install` | Decides install paths |

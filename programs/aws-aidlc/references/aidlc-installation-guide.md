@@ -2,15 +2,21 @@
 
 The `/aidlc-install` skill walks the FDE through this guide. The content here is a condensed version of [the AWS Labs README](https://github.com/awslabs/aidlc-workflows#platform-specific-setup) tailored to the engagement layout.
 
+## Which AI-DLC this guide installs
+
+This guide places the AI-DLC **rules files** (1.x). The kit bundles rules version 1.0.0 (`assets/aidlc-rules/VERSION`), which `fde_install_assets` copies without a download.
+
+Current AI-DLC releases (2.x) ship a command-line tool, the AI-DLC CLI, and carry no rules zip. If the workspace already has the AI-DLC CLI (see "Detection" in `aidlc-fde-bridge.md`), do not follow this guide: `/aidlc-install` records the CLI install and places nothing.
+
 ## Prerequisites
 
 - One of the supported coding agents installed: Kiro, Amazon Q Developer IDE Plugin, Cursor IDE, Cline VS Code, Claude Code CLI, GitHub Copilot in VS Code, OpenAI Codex.
-- Network access to download the latest release zip from `https://github.com/awslabs/aidlc-workflows/releases/latest` (or a local copy of the zip if offline).
+- For a manual install only: network access to download a 1.x rules zip from `https://github.com/awslabs/aidlc-workflows/releases` (or a local copy of the zip if offline). `releases/latest` is a 2.x CLI release and has no rules zip; the last release that ships one is `v1.0.1` (`ai-dlc-rules-v1.0.1.zip`).
 - Write access to the engagement directory.
 
 ## Step 1 — Download the release zip
 
-Download the latest release `ai-dlc-rules-v<version>.zip` to a folder **outside** the engagement (e.g., `~/Downloads`). Extract it. The result is an `aidlc-rules/` folder with two subdirectories:
+Download a 1.x release's `ai-dlc-rules-v<version>.zip` to a folder **outside** the engagement (e.g., `~/Downloads`). Extract it. The result is an `aidlc-rules/` folder with two subdirectories:
 
 - `aws-aidlc-rules/` — the core workflow rules
 - `aws-aidlc-rule-details/` — detailed rules referenced by the core workflow
