@@ -94,6 +94,7 @@ AI-DLC's Operations phase is a placeholder in the upstream AWS Labs release. FDE
 | Maintenance and support workflows | `ai-operations` (AI BOM sections 5↔6) | `aidlc-docs/operations/maintenance.md` (links to `artifacts/ai-bom/bom-{ts}.md` sections 5-6) |
 | Production readiness checklists | `ai-native-app-builder` `app-level` graduation criteria | `aidlc-docs/operations/production-readiness.md` (links to the `[MVP]` and `[Production]` lines in `aidlc-docs/inception/requirements/`) |
 | Resilience and failure-mode review | `resilience` | `aidlc-docs/operations/resilience.md` (links to `artifacts/resilience-reviews/resilience-{ts}.md`) |
+| External security and operations review (optional; not in the upstream placeholder) | `aws-aidlc` `/aidlc-external-review` (AWS Security Agent + AWS DevOps Agent, findings reconciled against `production-readiness.md`) | `aidlc-docs/operations/external-review.md` (links to `artifacts/aws-aidlc/external-review-{ts}.md`) |
 
 The `/aidlc-operations` skill (in this program) is the orchestrator. It runs the FDE skills in order and writes the `aidlc-docs/operations/operations-plan.md` index that links to all of the above. Completion of `/aidlc-operations` satisfies the `aws-aidlc` program's `aidlc-operations-complete` exit criterion.
 
